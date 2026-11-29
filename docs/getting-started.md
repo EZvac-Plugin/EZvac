@@ -67,7 +67,9 @@ still part of the room. See [Vents and airflow](airflow.md).
 
 A heat pump is a **dispenser** in a closed casing. While it runs it puts a
 block of water in the cell it faces, so that cell has to be boxed in or it
-spills. The usual build is a 3×3×3 cube, three layers of 3×3:
+spills. The usual build is a 3×3×3 cube, three layers of 3×3: the dispenser
+goes in the middle of the **bottom** layer, facing up, and the water appears in
+the middle of the layer above it.
 
 ```text
  bottom layer:              middle layer:              top layer:
