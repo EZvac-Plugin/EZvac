@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="1080" height="540" alt="EZvac" src="https://github.com/user-attachments/assets/95b2a2b3-4525-4d7d-b38b-214916050f73" />
+<img width="960" height="540" alt="EZvac" src="https://github.com/user-attachments/assets/b195ac1d-78a4-476b-9fc8-f1a0d4d77c98" />
 
 **Real heating, cooling and indoor climate for Minecraft servers.**
 
