@@ -120,7 +120,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
                                                    org.bukkit.block.Block block, boolean sneaking) {
         BlockKey key = BlockKey.of(block.getLocation());
         var event = new com.github.blade.hvac.api.event.DeviceLinkEvent(player, tool, action, ApiViews.position(key),
-                block.getType(), deviceView(key), linkTool.selection(tool), sneaking);
+                block.getType(), linkTarget(key), linkTool.selection(tool), sneaking);
         Bukkit.getPluginManager().callEvent(event);
         return event.getResult();
     }
@@ -679,6 +679,19 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
             if (head != null) return Optional.of(view(head));
         }
         return Optional.empty();
+    }
+
+    /** The device a link tool click lands on, whatever it is: a vent, a sensor or a settings panel too. */
+    private Optional<HvacDevice> linkTarget(BlockKey key) {
+        Object device = registry.thermostatAt(key);
+        if (device == null) device = registry.equipmentAt(key);
+        if (device == null) device = registry.ventAt(key);
+        if (device == null) device = registry.settingsPanelAt(key);
+        if (device == null) device = registry.rpmMonitorAt(key);
+        if (device == null) device = registry.sensorHubAt(key);
+        if (device == null) device = registry.sensorAt(key);
+        if (device == null) device = registry.climateUnitAt(key);
+        return device == null ? Optional.empty() : Optional.of(device(device));
     }
 
     private ThermostatView view(Thermostat thermostat) {
