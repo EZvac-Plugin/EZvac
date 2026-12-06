@@ -183,6 +183,7 @@ public final class HvacPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(weatherStations, this);
             registerApi();
             api.setLinkTool(commandHandler.linkTool());
+            api.setBuilder(commandHandler);
             api.setBeta(weatherStations, switches);
             hud.setTiming(work -> tickCost.timed("HUD", work));
             hud.setShowToNewPlayers(getConfig().getBoolean("hud.show-to-new-players", false));

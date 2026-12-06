@@ -25,6 +25,11 @@ final class ApiLinkTool implements EzvacLinkTool {
     }
 
     @Override
+    public ItemStack newTool() {
+        return tool.newTool();
+    }
+
+    @Override
     public Optional<LinkSelection> selection(ItemStack item) {
         LinkTool.Selection selection = tool.selection(item);
         if (selection == null) return Optional.empty();

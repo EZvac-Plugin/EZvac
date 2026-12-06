@@ -1,5 +1,8 @@
 package com.github.blade.hvac.command;
 
+import com.github.blade.hvac.api.event.DeviceLinkEvent;
+import org.bukkit.event.Event;
+
 import com.github.blade.hvac.HvacPlugin;
 import com.github.blade.hvac.config.HvacSettings;
 import com.github.blade.hvac.model.*;
@@ -73,7 +76,8 @@ public final class LinkTool {
         hubKey = new NamespacedKey(plugin, "sensor_hub");
     }
 
-    public void give(Player player) {
+    /** A new link tool with nothing selected: what /hvac link-tool gives, and the API's newTool() (1.14). */
+    public ItemStack newTool() {
         ItemStack tool = new ItemStack(Material.STICK);
         ItemMeta meta = tool.getItemMeta();
         meta.displayName(Lang.message("link.tool.name"));
@@ -81,6 +85,40 @@ public final class LinkTool {
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(toolKey, PersistentDataType.BYTE, (byte) 1);
         tool.setItemMeta(meta);
+        return tool;
+    }
+
+    /**
+     * Decides each click with the tool (API 1.14, {@code DeviceLinkEvent}):
+     * DEFAULT keeps EZvac's own rule (ezvac.admin only), ALLOW lets anyone,
+     * DENY stops everyone. Unset until the API is up.
+     */
+    public interface Gate {
+        Event.Result check(Player player, ItemStack tool, DeviceLinkEvent.Action action, Block block, boolean sneaking);
+    }
+
+    private Gate gate;
+
+    public void setGate(Gate gate) { this.gate = gate; }
+
+    /** Whether this player may make this click: the gate's say, else ezvac.admin. */
+    private boolean permitted(Player player, ItemStack item, DeviceLinkEvent.Action action, Block block, boolean sneaking) {
+        Event.Result result = gate == null ? Event.Result.DEFAULT : gate.check(player, item, action, block, sneaking);
+        if (result == Event.Result.DENY) return false;
+        return result == Event.Result.ALLOW || player.hasPermission(ADMIN_PERMISSION);
+    }
+
+    /** What a click on this block would do, as click() decides it. */
+    private DeviceLinkEvent.Action actionFor(BlockKey position, boolean sneaking) {
+        if (registry.thermostatAt(position) != null)
+            return sneaking ? DeviceLinkEvent.Action.DETACH_THERMOSTAT : DeviceLinkEvent.Action.SELECT_THERMOSTAT;
+        if (registry.sensorHubAt(position) != null) return DeviceLinkEvent.Action.SELECT_HUB;
+        if (registry.sensorAt(position) != null) return DeviceLinkEvent.Action.LINK_SENSOR;
+        return sneaking ? DeviceLinkEvent.Action.UNLINK : DeviceLinkEvent.Action.LINK;
+    }
+
+    public void give(Player player) {
+        ItemStack tool = newTool();
         if (player.getInventory().addItem(tool).isEmpty()) {
             player.sendMessage(Lang.message("link.tool.given"));
         } else {
@@ -120,7 +158,8 @@ public final class LinkTool {
     }
 
     public void handleClick(Player player, Block block, ItemStack item, boolean sneaking) {
-        if (!isTool(item) || !player.hasPermission(ADMIN_PERMISSION)) return;
+        if (!isTool(item)) return;
+        if (!permitted(player, item, actionFor(BlockKey.of(block.getLocation()), sneaking), block, sneaking)) return;
         try {
             click(player, block, item, sneaking);
         } catch (IllegalArgumentException refused) {
@@ -175,6 +214,7 @@ public final class LinkTool {
         ItemStack item = player.getInventory().getItemInMainHand();
         Thermostat head = selectedThermostat(item);
         if (head == null || !head.position().worldId().equals(block.getWorld().getUID())) return false;
+        if (!permitted(player, item, DeviceLinkEvent.Action.LINK, block, false)) return false;
         link(player, head, block, BlockKey.of(block.getLocation()));
         return true;
     }

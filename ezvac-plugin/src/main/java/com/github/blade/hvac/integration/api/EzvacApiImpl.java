@@ -109,7 +109,67 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     public HudSections sections() { return hud; }
 
     /** Set once the command, which owns the link tool, exists. */
-    public void setLinkTool(LinkTool tool) { this.linkTool = new ApiLinkTool(tool, registry); }
+    public void setLinkTool(LinkTool tool) {
+        this.linkTool = new ApiLinkTool(tool, registry);
+        tool.setGate(this::linkGate);
+    }
+
+    /** Every click with the link tool asks plugins first (API 1.14): DeviceLinkEvent's result decides. */
+    private org.bukkit.event.Event.Result linkGate(Player player, org.bukkit.inventory.ItemStack tool,
+                                                   com.github.blade.hvac.api.event.DeviceLinkEvent.Action action,
+                                                   org.bukkit.block.Block block, boolean sneaking) {
+        BlockKey key = BlockKey.of(block.getLocation());
+        var event = new com.github.blade.hvac.api.event.DeviceLinkEvent(player, tool, action, ApiViews.position(key),
+                block.getType(), deviceView(key), linkTool.selection(tool), sneaking);
+        Bukkit.getPluginManager().callEvent(event);
+        return event.getResult();
+    }
+
+    // ---- building for players (API 1.14) ----
+
+    private com.github.blade.hvac.command.HvacCommand builder;
+    /** The devices added while a build call runs; null otherwise. */
+    private List<Object> building;
+
+    /** Set once the command exists: building for players runs its create code. */
+    public void setBuilder(com.github.blade.hvac.command.HvacCommand command) { this.builder = command; }
+
+    @Override
+    public com.github.blade.hvac.api.build.EzvacBuild build(org.bukkit.plugin.Plugin plugin) {
+        Objects.requireNonNull(plugin, "plugin");
+        return new com.github.blade.hvac.api.build.EzvacBuild() {
+            @Override
+            public org.bukkit.plugin.Plugin plugin() { return plugin; }
+
+            @Override
+            public com.github.blade.hvac.api.build.BuildResult create(Player player, List<String> args) {
+                return buildFor(player, args);
+            }
+        };
+    }
+
+    private com.github.blade.hvac.api.build.BuildResult buildFor(Player player, List<String> args) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(args, "args");
+        if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("Build on the server's main thread");
+        if (builder == null) throw new IllegalStateException("EZvac hasn't finished starting");
+        org.bukkit.block.Block block = player.getTargetBlockExact(6);
+        Position position = block == null ? null : ApiViews.position(BlockKey.of(block.getLocation()));
+        List<Object> made = new ArrayList<>();
+        List<Object> outer = building;
+        building = made;
+        try {
+            builder.createForAddon(player, List.copyOf(args));
+        } catch (IllegalArgumentException refused) {
+            return com.github.blade.hvac.api.build.BuildResult.refused(position,
+                    com.github.blade.hvac.lang.UserError.describe(refused));
+        } finally {
+            building = outer;
+        }
+        Optional<HvacDevice> device = made.stream().filter(EzvacApiImpl::inApi).findFirst().map(this::device);
+        return new com.github.blade.hvac.api.build.BuildResult(true, device, Optional.ofNullable(position),
+                Optional.empty());
+    }
 
     private WeatherStationService stations;
     private ServerSwitches switches;
@@ -415,6 +475,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
 
     @Override
     public void added(Object device) {
+        if (building != null) building.add(device);
         if (!inApi(device)) return;
         ApiEvents.deviceAdded(() -> device(device));
     }

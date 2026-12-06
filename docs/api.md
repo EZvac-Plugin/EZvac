@@ -200,14 +200,62 @@ a player, and the `device` as it is now.
 
 Before every change made through the API or by a button on a device's
 screen, EZvac fires `DeviceControlEvent`: the device, the setting, the value
-asked for, and its source (`API` with the plugin's name, or `SCREEN`, each
-with the player). Cancel it to stop the change: a claims plugin can keep
+asked for, and its source (`API` with the plugin's name, `SCREEN`, or `MENU`,
+each with the player). Cancel it to stop the change: a claims plugin can keep
 strangers off a thermostat this way.
+
+Since 1.14 (BETA 1.2) the control menus and the sneak-click toggles on
+thermostats and units fire it too, with the source `MENU`. When a plugin
+cancels a menu change, the player is told it didn't go through.
+
+## Letting players build
+
+Out of the box, building and linking need `ezvac.admin`. Since 1.14 (BETA
+1.2) an addon can let players build in survival, on its own terms: for
+materials, after research, in their own claim.
+
+**Building.** `build(plugin)` gives an `EzvacBuild`. Its `create(player,
+args)` does exactly what `/hvac create <args>` does for that player, at the
+block they look at, but without asking for `ezvac.admin`:
+
+```java
+EzvacBuild builder = EzvacApi.get().build(this);
+BuildResult result = builder.create(player, List.of("heatpump", "t1", "Kitchen"));
+if (result.created()) takeParts(player);
+else player.sendMessage(result.refusal().orElseThrow());
+```
+
+The words are the ones after `/hvac create`. The `BuildResult` says whether
+a device was made, gives it (`device()`) and where (`position()`), or
+gives EZvac's refusal (`refusal()`), already in the server's language and fit
+to show the player. `DeviceAddedEvent` fires as usual. Call it on the main
+thread. EZvac checks nothing beyond what the command checks: who may build
+what, and what it costs, is your plugin's job.
+
+**Linking.** `DeviceLinkEvent` fires before every click with the link tool
+that would select a thermostat or hub, link, link a sensor, unlink, or
+detach a thermostat. It carries the player, the tool, the `action`, the
+target block's position and type, the device there if there is one, the
+system the tool has selected, and whether the player is sneaking. Its
+result decides:
+
+| Result | What happens |
+| --- | --- |
+| `DEFAULT` (left alone) | EZvac's own rule: only players with `ezvac.admin` |
+| `ALLOW` | anyone holding the tool, admin or not |
+| `DENY`, or cancelled | nobody, admins included |
+
+Uncancelling only undoes a `DENY`; it never takes back an `ALLOW`. When you
+deny, tell the player why: EZvac says nothing.
+
+**Link tools.** `linkTool().newTool()` makes a fresh link tool. Rename it or
+give it another look; EZvac recognises it by its data, not its name. A
+selection keeps the tool's name and rewrites only its lore.
 
 ## Events
 
 All fired on the main thread. They are informational, except
-`DeviceControlEvent` (1.12), which can be cancelled.
+`DeviceControlEvent` (1.12) and `DeviceLinkEvent` (1.14), which can be cancelled.
 
 | Event | When |
 | --- | --- |
@@ -215,6 +263,7 @@ All fired on the main thread. They are informational, except
 | `ThermostatModeChangeEvent` | A system starts cooling or heating, or goes idle |
 | `ThermostatTargetChangeEvent` | A target changes, from the control menu (`MENU`), `/hvac thermostat set` (`COMMAND`), a plugin (`API`, 1.12) or a button on its screen (`SCREEN`, 1.12) |
 | `DeviceControlEvent` | A device is about to be changed through the API or by a button on its screen; cancellable (1.12) |
+| `DeviceLinkEvent` | A player clicks with the link tool; its result says whether the click goes through (1.14) |
 | `EquipmentStateChangeEvent` | A heat pump, air conditioner, furnace, boiler or pool heat pump starts or stops |
 | `SeasonChangeEvent` | A world's season turns, as the days pass or when an admin sets it |
 | `DeviceAddedEvent` | A device is created: with `/hvac create`, or a vent with the link tool (1.2) |
@@ -428,5 +477,5 @@ depend: [EZvac]
   station's `wind()`, `airQuality()` and each day's `aqi()`), and 1.9 with
   BETA 1.0 Pilot 4 (`precipitationAt()`, `snowLineAt()`, `freezingWaterF()`, `dailyMeanAirF()`, `WeatherPlan`, `WeatherEvent`, `setWeatherPlan()`, `Precipitation`,
   `SeasonView.progress()`, and `registerAddon()` with `Addon` and `AddonSwitches`), and 1.10 with BETA 1.0
-  Pilot 5 (`systemSpace()` and `SystemSpace`), and 1.11 (`setShowsWeather()`, `HudContext.gauge()`), and 1.12 with BETA 1.0 Pilot 7 (refrigeration: `ClimateUnitView.Kind` `MINI_FRIDGE`, `FRIDGE`, `REFRIGERATOR` and `DEEP_FREEZER` with `insideF()`, and `storageTemperatureF()`, also by slot; and controlling devices: `control()`, `EzvacControl`, `ControlResult`, `ControlSource`, `DeviceControlEvent`, and `ThermostatTargetChangeEvent.Cause` `API` and `SCREEN`), and 1.13 with BETA 1.0 Pilot 8 (`ThermostatView.modeSince()`, `lastRun()` with `Run`, `timeInMode()`, and `loaded()` on thermostat, equipment and climate unit views).
+  Pilot 5 (`systemSpace()` and `SystemSpace`), and 1.11 (`setShowsWeather()`, `HudContext.gauge()`), and 1.12 with BETA 1.0 Pilot 7 (refrigeration: `ClimateUnitView.Kind` `MINI_FRIDGE`, `FRIDGE`, `REFRIGERATOR` and `DEEP_FREEZER` with `insideF()`, and `storageTemperatureF()`, also by slot; and controlling devices: `control()`, `EzvacControl`, `ControlResult`, `ControlSource`, `DeviceControlEvent`, and `ThermostatTargetChangeEvent.Cause` `API` and `SCREEN`), and 1.13 with BETA 1.0 Pilot 8 (`ThermostatView.modeSince()`, `lastRun()` with `Run`, `timeInMode()`, and `loaded()` on thermostat, equipment and climate unit views), and 1.14 with BETA 1.2 (`build()` with `EzvacBuild` and `BuildResult`, `DeviceLinkEvent`, `EzvacLinkTool.newTool()`, and `ControlSource.Origin.MENU`).
   Depend on the oldest EZvac whose API has what you use.
