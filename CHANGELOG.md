@@ -23,7 +23,7 @@ The save is unchanged (format 8). The API moves to 1.14.
 - **The control menus and sneak-click toggles fire `DeviceControlEvent`**,
   with the new source `MENU`, like the API and screen buttons already did.
   An addon that cancels it now keeps strangers out of the menus too. When
-  one does, the player is told the change didn't go through.
+  one does, the button plays a dull note instead.
 
 ## BETA 1.1
 

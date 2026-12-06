@@ -206,7 +206,7 @@ strangers off a thermostat this way.
 
 Since 1.14 (BETA 1.2) the control menus and the sneak-click toggles on
 thermostats and units fire it too, with the source `MENU`. When a plugin
-cancels a menu change, the player is told it didn't go through.
+cancels a menu change, the button plays a dull note: tell the player why.
 
 ## Letting players build
 
