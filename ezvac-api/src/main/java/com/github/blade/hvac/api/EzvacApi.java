@@ -368,6 +368,18 @@ public interface EzvacApi {
         throw new UnsupportedOperationException("Building for players needs EZvac BETA 1.2 or newer");
     }
 
+    /**
+     * The device a block belongs to, from any of its blocks: a thermostat's
+     * sign, a unit's dispenser, a fridge's barrel or iron block, a vent, a
+     * sensor. Empty where no device is. Main thread. A protection or
+     * ownership addon finds what a player is breaking with this.
+     *
+     * @since 1.14
+     */
+    default Optional<HvacDevice> deviceAt(Position position) {
+        throw new UnsupportedOperationException("deviceAt needs EZvac BETA 1.2 or newer");
+    }
+
     /** The weather plan an addon registered, if any. @since 1.9 */
     default Optional<WeatherPlan> weatherPlan() {
         return Optional.empty();

@@ -248,6 +248,13 @@ result decides:
 Uncancelling only undoes a `DENY`; it never takes back an `ALLOW`. When you
 deny, tell the player why: EZvac says nothing.
 
+**Protecting what players built.** `deviceAt(position)` finds the device
+a block belongs to, from any of its blocks: a thermostat's sign, a unit's
+dispenser, a fridge's barrel or iron block, a vent or a sensor. An addon
+that records who built what can stop others breaking it in
+`BlockBreakEvent`. Weather stations aren't devices in the API, so it never
+returns them.
+
 **Link tools.** `linkTool().newTool()` makes a fresh link tool. Rename it or
 give it another look; EZvac recognises it by its data, not its name. A
 selection keeps the tool's name and rewrites only its lore.
@@ -477,5 +484,5 @@ depend: [EZvac]
   station's `wind()`, `airQuality()` and each day's `aqi()`), and 1.9 with
   BETA 1.0 Pilot 4 (`precipitationAt()`, `snowLineAt()`, `freezingWaterF()`, `dailyMeanAirF()`, `WeatherPlan`, `WeatherEvent`, `setWeatherPlan()`, `Precipitation`,
   `SeasonView.progress()`, and `registerAddon()` with `Addon` and `AddonSwitches`), and 1.10 with BETA 1.0
-  Pilot 5 (`systemSpace()` and `SystemSpace`), and 1.11 (`setShowsWeather()`, `HudContext.gauge()`), and 1.12 with BETA 1.0 Pilot 7 (refrigeration: `ClimateUnitView.Kind` `MINI_FRIDGE`, `FRIDGE`, `REFRIGERATOR` and `DEEP_FREEZER` with `insideF()`, and `storageTemperatureF()`, also by slot; and controlling devices: `control()`, `EzvacControl`, `ControlResult`, `ControlSource`, `DeviceControlEvent`, and `ThermostatTargetChangeEvent.Cause` `API` and `SCREEN`), and 1.13 with BETA 1.0 Pilot 8 (`ThermostatView.modeSince()`, `lastRun()` with `Run`, `timeInMode()`, and `loaded()` on thermostat, equipment and climate unit views), and 1.14 with BETA 1.2 (`build()` with `EzvacBuild` and `BuildResult`, `DeviceLinkEvent`, `EzvacLinkTool.newTool()`, and `ControlSource.Origin.MENU`).
+  Pilot 5 (`systemSpace()` and `SystemSpace`), and 1.11 (`setShowsWeather()`, `HudContext.gauge()`), and 1.12 with BETA 1.0 Pilot 7 (refrigeration: `ClimateUnitView.Kind` `MINI_FRIDGE`, `FRIDGE`, `REFRIGERATOR` and `DEEP_FREEZER` with `insideF()`, and `storageTemperatureF()`, also by slot; and controlling devices: `control()`, `EzvacControl`, `ControlResult`, `ControlSource`, `DeviceControlEvent`, and `ThermostatTargetChangeEvent.Cause` `API` and `SCREEN`), and 1.13 with BETA 1.0 Pilot 8 (`ThermostatView.modeSince()`, `lastRun()` with `Run`, `timeInMode()`, and `loaded()` on thermostat, equipment and climate unit views), and 1.14 with BETA 1.2 (`build()` with `EzvacBuild` and `BuildResult`, `DeviceLinkEvent`, `deviceAt()`, `EzvacLinkTool.newTool()`, and `ControlSource.Origin.MENU`).
   Depend on the oldest EZvac whose API has what you use.

@@ -681,6 +681,12 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
         return Optional.empty();
     }
 
+    @Override
+    public Optional<HvacDevice> deviceAt(Position position) {
+        Objects.requireNonNull(position, "position");
+        return linkTarget(new BlockKey(position.world(), position.x(), position.y(), position.z()));
+    }
+
     /** The device a link tool click lands on, whatever it is: a vent, a sensor or a settings panel too. */
     private Optional<HvacDevice> linkTarget(BlockKey key) {
         Object device = registry.thermostatAt(key);
@@ -691,6 +697,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
         if (device == null) device = registry.sensorHubAt(key);
         if (device == null) device = registry.sensorAt(key);
         if (device == null) device = registry.climateUnitAt(key);
+        if (device == null) device = registry.thermometerAt(key);
         return device == null ? Optional.empty() : Optional.of(device(device));
     }
 
