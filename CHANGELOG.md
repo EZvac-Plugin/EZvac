@@ -18,6 +18,8 @@ The save is unchanged (format 8). The API moves to 1.14.
   link, unlink or detach. Its result decides: left alone, only admins may
   (as before); `ALLOW` lets anyone holding the tool through; `DENY` or
   cancelling stops even admins.
+- **`deviceAt(position)`** finds the device a block belongs to, from any of
+  its blocks, so an addon can protect what its players built.
 - **`EzvacLinkTool.newTool()`** makes a fresh link tool, which an addon may
   rename or restyle.
 - **The control menus and sneak-click toggles fire `DeviceControlEvent`**,
