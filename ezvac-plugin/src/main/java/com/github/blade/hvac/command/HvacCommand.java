@@ -244,6 +244,30 @@ public final class HvacCommand implements CommandExecutor, TabCompleter {
         }
         Block block = target(player);
         if (block == null) return;
+        createAt(player, block, args);
+    }
+
+    /**
+     * /hvac create for an addon (API 1.14, {@code EzvacBuild}): the same
+     * checks and messages, without ezvac.admin, at the block the player
+     * looks at. A refusal comes back as a {@link UserError} (or another
+     * IllegalArgumentException) instead of going to the player.
+     *
+     * @param words the words after "create"
+     * @return the block the device was made at
+     */
+    public Block createForAddon(Player player, java.util.List<String> words) {
+        if (words.isEmpty()) throw new UserError("command.create.unknown-kind", arg("kind", ""));
+        Block block = player.getTargetBlockExact(6);
+        if (block == null) throw new UserError("command.look-at-block");
+        String[] args = new String[words.size() + 1];
+        args[0] = "create";
+        for (int i = 0; i < words.size(); i++) args[i + 1] = words.get(i);
+        createAt(player, block, args);
+        return block;
+    }
+
+    private void createAt(Player player, Block block, String[] args) {
         BlockKey position = BlockKey.of(block.getLocation());
         switch (args[1].toLowerCase(Locale.ROOT)) {
             case "thermostat", "poolthermostat", "pool" -> {

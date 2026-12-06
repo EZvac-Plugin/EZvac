@@ -5,8 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Who changed a device (API 1.12): a plugin through {@link EzvacControl}, or a
- * player at a device's screen.
+ * Who changed a device (API 1.12): a plugin through {@link EzvacControl}, a
+ * player at a device's screen, or (API 1.14) a player in its control menu.
  *
  * @param origin how
  * @param plugin the plugin's name, for {@link Origin#API}; empty otherwise
@@ -25,6 +25,13 @@ public record ControlSource(Origin origin, Optional<String> plugin, Optional<UUI
         /** By a plugin, through {@link EzvacControl}. */
         API,
         /** By a player pressing a button on a device's screen. */
-        SCREEN
+        SCREEN,
+        /**
+         * By a player in a device's control menu, or with a sneak-click on its
+         * sign (switching it on or off).
+         *
+         * @since 1.14
+         */
+        MENU
     }
 }

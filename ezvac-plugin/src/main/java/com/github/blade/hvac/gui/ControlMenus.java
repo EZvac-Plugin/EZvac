@@ -1,6 +1,8 @@
 package com.github.blade.hvac.gui;
 
 import com.github.blade.hvac.HvacPlugin;
+import com.github.blade.hvac.api.control.ControlSource;
+import com.github.blade.hvac.api.event.DeviceControlEvent;
 import com.github.blade.hvac.api.event.ThermostatTargetChangeEvent;
 import com.github.blade.hvac.config.ClimateSettings;
 import com.github.blade.hvac.config.HvacSettings;
@@ -484,7 +486,10 @@ public final class ControlMenus implements Listener {
         }
         if (slot == PROFILE) {
             OperatingProfile now = registry.profileFor(thermostat.system());
-            registry.setProfile(thermostat.system(), rightClick ? now.previous() : now.next());
+            OperatingProfile next = rightClick ? now.previous() : now.next();
+            if (!permit(player, thermostat.position(), DeviceControlEvent.Setting.PROFILE,
+                    com.github.blade.hvac.api.ThermostatView.Profile.valueOf(next.name()))) return false;
+            registry.setProfile(thermostat.system(), next);
             click(player, true);
             SettingsPanel panel = registry.settingsPanelFor(thermostat.system());
             if (panel != null) displays.refreshSettingsPanel(panel, true);
@@ -492,6 +497,8 @@ public final class ControlMenus implements Listener {
             return true;
         }
         if (slot == POWER) {
+            if (!permit(player, thermostat.position(), DeviceControlEvent.Setting.ENABLED, !thermostat.enabled()))
+                return false;
             thermostat.setEnabled(!thermostat.enabled());
             click(player, true);
             displays.refreshThermostat(thermostat, true);
@@ -511,6 +518,7 @@ public final class ControlMenus implements Listener {
         double maximum = thermostat.pool() ? settings.poolMaximumTargetF() : settings.maximumTargetF();
         double target = Setpoints.stepTarget(thermostat.targetF(), step, settings.units(), minimum, maximum);
         boolean moved = Math.abs(target - thermostat.targetF()) > 1e-9;
+        if (moved && !permit(player, thermostat.position(), DeviceControlEvent.Setting.TARGET, target)) return false;
         click(player, moved);
         if (!moved) return false;
         double previous = thermostat.targetF();
@@ -527,16 +535,21 @@ public final class ControlMenus implements Listener {
             return false;
         }
         int modeSlot = java.util.Arrays.stream(PURIFIER_SLOTS).boxed().toList().indexOf(slot);
-        if (slot == POWER) unit.setPowered(!unit.powered());
-        else if (unit instanceof AirPurifier purifier) {
+        if (slot == POWER) {
+            if (!permit(player, unit.position(), DeviceControlEvent.Setting.POWER, !unit.powered())) return false;
+            unit.setPowered(!unit.powered());
+        } else if (unit instanceof AirPurifier purifier) {
             if (modeSlot < 0) return false;
             if (purifier.mode() == PURIFIER_MODES[modeSlot]) {
                 click(player, false);
                 return false;
             }
+            if (!permit(player, unit.position(), DeviceControlEvent.Setting.FAN,
+                    com.github.blade.hvac.api.ClimateUnitView.Fan.valueOf(PURIFIER_MODES[modeSlot].name()))) return false;
             purifier.setMode(PURIFIER_MODES[modeSlot]);
         } else if (unit instanceof FridgeFreezer both && (slot == FRIDGE_RAISE || slot == FRIDGE_LOWER)) {
             int setpoint = both.fridgeSetpoint() + (slot == FRIDGE_RAISE ? 1 : -1);
+            if (!permit(player, unit.position(), DeviceControlEvent.Setting.FRIDGE_SETPOINT, setpoint)) return false;
             both.setFridgeSetpoint(setpoint);
             if (both.fridgeSetpoint() != setpoint) {
                 click(player, false);
@@ -547,8 +560,11 @@ public final class ControlMenus implements Listener {
                 click(player, false);
                 return false;
             }
+            if (!permit(player, unit.position(), DeviceControlEvent.Setting.DEFROST, Boolean.TRUE)) return false;
             freezer.startDefrost(climate.refrigeration());
         } else if (unit instanceof Freezer freezer && freezer.hasAutoDefrost() && slot == AUTO_DEFROST) {
+            if (!permit(player, unit.position(), DeviceControlEvent.Setting.AUTO_DEFROST, !freezer.autoDefrost()))
+                return false;
             freezer.setAutoDefrost(!freezer.autoDefrost());
         } else if (unit instanceof Refrigerator refrigerator && (slot == HUMIDITY_RAISE || slot == HUMIDITY_LOWER)) {
             int setpoint = Math.max(refrigerator.minimumF(), Math.min(refrigerator.maximumF(),
@@ -557,6 +573,7 @@ public final class ControlMenus implements Listener {
                 click(player, false);
                 return false;
             }
+            if (!permit(player, unit.position(), DeviceControlEvent.Setting.SETPOINT, setpoint)) return false;
             refrigerator.setSetpoint(setpoint);
         } else if (slot == HUMIDITY_RAISE || slot == HUMIDITY_LOWER) {
             int[] range = range(unit);
@@ -566,11 +583,27 @@ public final class ControlMenus implements Listener {
                 click(player, false);
                 return false;
             }
+            if (!permit(player, unit.position(), DeviceControlEvent.Setting.SETPOINT, setpoint)) return false;
             unit.setSetpoint(setpoint);
         } else return false;
         click(player, true);
         displays.refreshClimateUnit(unit, true);
         return true;
+    }
+
+    /**
+     * Asks other plugins whether this player may make a change from the menu
+     * ({@link DeviceControlEvent}, from the menu since API 1.14): a dull note
+     * when one says no. The plugin that said no tells the player why.
+     */
+    private boolean permit(Player player, BlockKey key, DeviceControlEvent.Setting setting, Object value) {
+        var controls = plugin.controls();
+        if (controls == null) return true;
+        ControlSource source = new ControlSource(ControlSource.Origin.MENU, java.util.Optional.empty(),
+                java.util.Optional.of(player.getUniqueId()));
+        if (controls.allowed(key, setting, value, source)) return true;
+        click(player, false);
+        return false;
     }
 
     /** A button click, or a dull note when it couldn't go any further. */

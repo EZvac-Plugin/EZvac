@@ -2,6 +2,29 @@
 
 All notable changes to EZvac are recorded here.
 
+## BETA 1.2
+
+**For addons: let players build without op.** EZvac itself plays the same:
+nothing changes for players or admins unless an addon uses the new hooks.
+The save is unchanged (format 8). The API moves to 1.14.
+
+- **`build(plugin)`** gives an `EzvacBuild`. Its `create(player, args)` does
+  what `/hvac create <args>` does for that player, at the block they look
+  at, without asking for `ezvac.admin`. It returns a `BuildResult`: the
+  device that was made, or EZvac's own refusal, fit to show the player.
+  `DeviceAddedEvent` fires as usual. Checking who may build what is the
+  addon's job.
+- **`DeviceLinkEvent`** fires before every link tool click that would select,
+  link, unlink or detach. Its result decides: left alone, only admins may
+  (as before); `ALLOW` lets anyone holding the tool through; `DENY` or
+  cancelling stops even admins.
+- **`EzvacLinkTool.newTool()`** makes a fresh link tool, which an addon may
+  rename or restyle.
+- **The control menus and sneak-click toggles fire `DeviceControlEvent`**,
+  with the new source `MENU`, like the API and screen buttons already did.
+  An addon that cancels it now keeps strangers out of the menus too. When
+  one does, the player is told the change didn't go through.
+
 ## BETA 1.1
 
 **EZvac can be translated.** Everything it says to players now comes from a

@@ -14,6 +14,17 @@ public interface EzvacLinkTool {
     /** True when the item is a link tool, or a duct or sensor tool from before EZvac 3.0. */
     boolean isLinkTool(ItemStack item);
 
+    /**
+     * A new link tool, with nothing selected (API 1.14): what {@code /hvac
+     * link-tool} gives. A plugin may rename or restyle it; it stays a link
+     * tool as long as it stays a stick and keeps its data.
+     *
+     * @since 1.14
+     */
+    default ItemStack newTool() {
+        throw new UnsupportedOperationException("Making link tools needs EZvac BETA 1.2 or newer");
+    }
+
     /** What the tool has selected, or empty when nothing (or the item is no link tool). */
     Optional<LinkSelection> selection(ItemStack item);
 

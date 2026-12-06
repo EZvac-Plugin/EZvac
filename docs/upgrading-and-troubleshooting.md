@@ -25,6 +25,9 @@ Upgrading from any earlier EZvac release is supported:
 Your `plugins/EZvac/hvac.yml` is read as it is: every release's save file is
 covered by the test suite.
 
+- **From BETA 1.0 or 1.1 to BETA 1.2,** swap the jar: nothing changes for
+  your server. BETA 1.2 only adds to the API, so addons can let players
+  build without op.
 - **From 3.2 to BETA 1.0,** swap the jar: the save stays **format 8**, on
   1.21.x and on 26.x alike, and every device carries over. What changes when
   you start it:

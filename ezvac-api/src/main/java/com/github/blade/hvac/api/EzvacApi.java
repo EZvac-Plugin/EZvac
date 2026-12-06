@@ -43,7 +43,7 @@ public interface EzvacApi {
      * The API's version. Additions raise the minor number; anything that
      * would break an addon only comes with a new major number.
      */
-    String API_VERSION = "1.13";
+    String API_VERSION = "1.14";
 
     /**
      * EZvac's API, from Paper's services manager.
@@ -354,6 +354,18 @@ public interface EzvacApi {
      */
     default com.github.blade.hvac.api.control.EzvacControl control(org.bukkit.plugin.Plugin plugin) {
         throw new UnsupportedOperationException("Controlling devices needs EZvac BETA 1.0 Pilot 7 or newer");
+    }
+
+    /**
+     * A builder for creating devices for players on a plugin's behalf (EZvac
+     * BETA 1.2): {@code /hvac create} without {@code ezvac.admin}, for addons
+     * with their own rules, such as survival progression. See
+     * {@link com.github.blade.hvac.api.build.EzvacBuild}.
+     *
+     * @since 1.14
+     */
+    default com.github.blade.hvac.api.build.EzvacBuild build(org.bukkit.plugin.Plugin plugin) {
+        throw new UnsupportedOperationException("Building for players needs EZvac BETA 1.2 or newer");
     }
 
     /** The weather plan an addon registered, if any. @since 1.9 */

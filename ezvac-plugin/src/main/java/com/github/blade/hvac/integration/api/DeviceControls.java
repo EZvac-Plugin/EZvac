@@ -204,15 +204,29 @@ public final class DeviceControls {
 
     // ---- How every change goes ----
 
+    /**
+     * Asks plugins whether a change may go ahead, with {@link DeviceControlEvent}
+     * (API 1.14 also for control menus and sneak-clicks): false when one
+     * cancelled it. Changes made elsewhere (a menu) call this first and then
+     * make the change their own way.
+     */
+    public boolean allowed(BlockKey key, DeviceControlEvent.Setting setting, Object value, ControlSource source) {
+        Optional<HvacDevice> before = view(key);
+        if (before.isEmpty()) return true;
+        DeviceControlEvent event = new DeviceControlEvent(before.get(), setting, value, source);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    /** Notes who changed a device, for /hvac info, when the change was made outside this class. */
+    public void noteChange(BlockKey key, ControlSource source, String what) {
+        lastChange.put(key, describe(source) + ": " + what);
+    }
+
     private ControlResult change(BlockKey key, DeviceControlEvent.Setting setting, Object value, ControlSource source,
                                  Supplier<ControlResult.Status> apply, String what) {
-        Optional<HvacDevice> before = view(key);
-        if (before.isPresent()) {
-            DeviceControlEvent event = new DeviceControlEvent(before.get(), setting, value, source);
-            Bukkit.getPluginManager().callEvent(event);
-            if (event.isCancelled())
-                return new ControlResult(ControlResult.Status.CANCELLED, "Another plugin stopped that change.", before);
-        }
+        if (!allowed(key, setting, value, source))
+            return new ControlResult(ControlResult.Status.CANCELLED, "Another plugin stopped that change.", view(key));
         ControlResult.Status status = apply.get();
         if (status == ControlResult.Status.DONE || status == ControlResult.Status.ADJUSTED) {
             registry.markDirty();
@@ -249,13 +263,14 @@ public final class DeviceControls {
         return new ControlResult(ControlResult.Status.NOT_SUPPORTED, message, view(unit.position()));
     }
 
-    /** "WebPanel for Steve", "WebPanel", or "Steve at its screen". */
+    /** "WebPanel for Steve", "WebPanel", "Steve at its screen" or "Steve in its menu". */
     private static String describe(ControlSource source) {
         String player = source.player().map(id -> {
             var known = Bukkit.getOfflinePlayer(id).getName();
             return known == null ? id.toString() : known;
         }).orElse("");
         if (source.origin() == ControlSource.Origin.SCREEN) return (player.isEmpty() ? "Someone" : player) + " at its screen";
+        if (source.origin() == ControlSource.Origin.MENU) return (player.isEmpty() ? "Someone" : player) + " in its menu";
         String by = source.plugin().orElse("A plugin");
         return player.isEmpty() ? by : by + " for " + player;
     }

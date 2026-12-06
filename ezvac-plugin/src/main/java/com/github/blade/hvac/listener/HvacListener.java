@@ -1,6 +1,8 @@
 package com.github.blade.hvac.listener;
 
 import com.github.blade.hvac.HvacPlugin;
+import com.github.blade.hvac.api.control.ControlSource;
+import com.github.blade.hvac.api.event.DeviceControlEvent;
 import com.github.blade.hvac.command.HvacCommand;
 import com.github.blade.hvac.model.*;
 import com.github.blade.hvac.service.AirflowService;
@@ -87,12 +89,21 @@ public final class HvacListener implements Listener {
             player.sendMessage(Lang.message("block.not-allowed.switch"));
             return;
         }
+        if (!controlAllowed(player, thermostat.position(), DeviceControlEvent.Setting.ENABLED, !thermostat.enabled()))
+            return;
         thermostat.setEnabled(!thermostat.enabled());
         registry.markDirty();
         displays.refreshThermostat(thermostat, true);
         plugin.requestImmediateSync();
         player.sendMessage(Lang.message(thermostat.enabled() ? "block.switched-on" : "block.switched-off",
                 arg("name", thermostat.id())));
+    }
+
+    /** Whether other plugins let this player switch a device ({@link DeviceControlEvent}, API 1.14). */
+    private boolean controlAllowed(Player player, BlockKey key, DeviceControlEvent.Setting setting, Object value) {
+        var controls = plugin.controls();
+        return controls == null || controls.allowed(key, setting, value, new ControlSource(ControlSource.Origin.MENU,
+                java.util.Optional.empty(), java.util.Optional.of(player.getUniqueId())));
     }
 
     /** A plain click on a thermostat sign opens its control menu; the sign editor never opens. */
@@ -157,6 +168,7 @@ public final class HvacListener implements Listener {
             return;
         }
         if (player.isSneaking()) {
+            if (!controlAllowed(player, unit.position(), DeviceControlEvent.Setting.POWER, !unit.powered())) return;
             unit.setPowered(!unit.powered());
             player.sendMessage(Lang.message(unit.powered() ? "block.switched-on" : "block.switched-off", arg("name", name)));
         } else {
