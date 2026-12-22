@@ -79,7 +79,7 @@ Paper and Purpur.
 
     ---
 
-    Devices work on in unloaded chunks, while nobody is near.
+    Devices keep running in unloaded chunks, even when nobody is nearby.
 
     [:octicons-arrow-right-24: Upgrading and troubleshooting](upgrading-and-troubleshooting.md)
 

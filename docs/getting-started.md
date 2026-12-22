@@ -17,14 +17,16 @@ warning, but BETA 2.x will drop it.
    such as `EZvac enabled: 0 thermostat(s), ...`.
 3. In game, `/hvac help` lists the commands you can use.
 
-Building things needs `ezvac.admin` (operators have it). Players need only
-`ezvac.use`, which everyone has by default. See [Commands](commands.md).
+To follow the building steps below, you'll need `ezvac.admin`. Operators
+have it by default. Everyone gets `ezvac.use` to take readings and use
+devices. If your server has a [building addon](api.md#letting-players-build),
+it may offer its own way to build and link devices without op.
+See [Commands and permissions](commands.md#permissions).
 
 ## The setup
 
-On a new install, the first operator to join is asked in chat to set EZvac up
-(BETA 1.0): **[Set up]**, **[Later]** or **[Don't ask again]**. The
-setup is a short menu of nine pages: °F or °C, wind speeds, the HUD for new
+On a new install, the first operator to join gets a chat prompt. Choose
+**[Set up]**, **[Later]** or **[Don't ask again]**. The nine setup pages cover °F or °C, wind speeds, the HUD for new
 players (and its title), update news, backups, anonymous statistics and the
 official addons. Each choice applies at once, and every one can be changed
 later in `/hvac quicksettings`. `/hvac setup` runs it again any time.
@@ -32,9 +34,9 @@ later in `/hvac quicksettings`. `/hvac setup` runs it again any time.
 ## The tutorial
 
 The setup's last page offers **Build your first system**, and
-`/hvac tutorial` starts it any time: a guided build in a world of its own
-(BETA 1.0). You're taken to a little hut on a floating platform, in
-creative with what you need, and glowing blocks show where each part goes:
+`/hvac tutorial` starts the guided build any time. It takes you to a little hut
+on a floating platform in a separate world. You start in creative mode with all
+the items you need. Glowing blocks show where each part goes.
 
 1. a dispenser beside the hut, facing up;
 2. `/hvac create heatpump` on it;
@@ -116,7 +118,7 @@ Put a sign anywhere you like, look at it, and run:
 
 `Home` is the thermostat's name, and `72` the target (72 °F if you leave it
 out). Looking at a **button on a wall** instead makes a **mini thermostat**: the
-same thermostat, with a small display on the button (BETA 1.0). Names don't have to be unique: every house on the server can have a
+same thermostat, with a small display on the button. Names don't have to be unique: every house on the server can have a
 Home. Temperatures are in °F unless the server uses Celsius (`units: C`);
 `72F` or `22C` always works. The sign shows the room temperature, what the
 system is doing, the target and how long until it gets there:
@@ -140,7 +142,7 @@ Vents are **iron trapdoors** in the room. Get the link tool:
 2. Right-click the heat pump's dispenser to link it.
 3. Right-click each iron trapdoor in the room to link it as a vent. A system
    needs at least one vent to start: without one, its screen says
-   "Needs a vent" (BETA 1.0).
+   "Needs a vent".
 4. Sneak-right-click anything to unlink it again.
 
 If you're holding the tool with a thermostat selected when you create

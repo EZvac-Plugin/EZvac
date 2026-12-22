@@ -153,7 +153,10 @@ keeps each world's id through the move, and EZvac finds devices by that id.
 Tested on a real 1.21.1 world with 6 systems, upgraded to 26.3 with every
 device and airflow path intact.
 
-Addons: EZdebug+ 0.2.1 and LiveExposure 0.2.0 work on 26.x unchanged.
+Check each addon's Minecraft requirements before upgrading. If you used
+LiveExposure on 1.21.x, use the body temperature feature in
+[EZclimates](https://github.com/EZvac-Plugin/EZclimates) on 26.x.
+[LiveExposure](https://github.com/EZvac-Plugin/LiveExposure) is archived.
 
 **Going back to 1.21.x** means restoring the world backup. That's a
 Minecraft limit, not an EZvac one: a 26.x world can't be opened by 1.21.x.
@@ -218,8 +221,8 @@ Devices built after the backup was made aren't in it: register them again.
 
 ### When hvac.yml is broken
 
-New in BETA 1.0: admins are told in game, not only in the server log, a
-moment after they join (once each start).
+EZvac logs registry problems at startup and alerts each admin shortly after
+they join. Each admin sees the alert once per server start.
 
 - **Recovered from a backup:** "hvac.yml was unreadable at this start, so it
   was recovered from ...". Changes made since that copy may be missing; the

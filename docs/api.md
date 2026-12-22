@@ -1,30 +1,22 @@
 # The EZvac API
 
-From ALPHA 2.1, other plugins can use what EZvac knows about the climate:
-the temperature and "feels like" anywhere and around every player, the
-outdoors, thermostats and their systems, dehumidifiers, humidifiers and air
-purifiers, the air quality, the seasons, building sizes, weather stations' forecasts, and events when things change. Addons can also add their own
-sections to EZvac's climate HUD. An addon is an ordinary Paper plugin that
-depends on EZvac.
+**EZvac BETA 1.2 includes API 1.14.** A Paper plugin can read the climate
+at a location, show readings on the [HUD](#hud-sections) and
+[control devices](#controlling-devices). It can also [let players build
+and link devices](#letting-players-build) without giving them operator
+permissions.
 
-API version **1.6** reads only: nothing an addon does through it changes
-EZvac's climate or systems. Ways to change things (targets, power) will come
-in a later API version.
-
-The official addons are complete open-source examples:
-[LiveExposure](https://github.com/EZvac-Plugin/LiveExposure) (body
-temperature for survival players, with a section on the HUD) and
-[EZdebug+](https://github.com/EZvac-Plugin/EZdebugPlus) (every device near a
-player, drawn from `devices(world)` and the device events).
+For working examples, see how [EZclimates](https://github.com/EZvac-Plugin/EZclimates)
+shows body temperature on the HUD or how [EZdebug+](https://github.com/EZvac-Plugin/EZdebugPlus)
+uses device events to highlight nearby equipment.
 
 ## Adding the dependency
 
-The API is published through [JitPack](https://jitpack.io/#EZvac-Plugin/EZvac),
-built from EZvac's release tags: use the tag of the oldest EZvac whose API
-has what you need (`BETA-1.0-P8` for API 1.13, `BETA-1.0-P7` for 1.12, `BETA-1.0-P6` for 1.11, `BETA-1.0-P5` for 1.10, `BETA-1.0-P4` for API 1.9, `BETA-1.0-P3` for 1.8, `BETA-1.0-P2` for 1.7, `BETA-1.0-P1` for 1.6, `ALPHA-3.2` for 1.5; see
-[Versions and promises](#versions-and-promises)). Use it with `provided` (Maven) or
-`compileOnly` (Gradle) scope: EZvac carries the API's classes at runtime, so
-never shade them into your jar.
+[JitPack](https://jitpack.io/#EZvac-Plugin/EZvac) builds the API from EZvac's
+release tags. The examples below use `BETA-1.2`. To support older servers,
+choose the [earliest tag](#versions-and-promises) that provides every feature
+you use. EZvac supplies the API at runtime, so use Maven's `provided` scope
+or Gradle's `compileOnly` and leave the API classes out of your JAR.
 
 **Maven**
 
@@ -40,7 +32,7 @@ never shade them into your jar.
     <dependency>
         <groupId>com.github.EZvac-Plugin.EZvac</groupId>
         <artifactId>ezvac-api</artifactId>
-        <version>BETA-1.0-P3</version>
+        <version>BETA-1.2</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>
@@ -50,7 +42,7 @@ never shade them into your jar.
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { compileOnly("com.github.EZvac-Plugin.EZvac:ezvac-api:BETA-1.0-P3") }
+dependencies { compileOnly("com.github.EZvac-Plugin.EZvac:ezvac-api:BETA-1.2") }
 ```
 
 In your `plugin.yml`, depend on EZvac so it loads first:
@@ -154,10 +146,9 @@ have `...C()` helpers, and `Temperatures` converts.
 
 ## Controlling devices
 
-Since 1.12 (BETA 1.0 Pilot 7) a plugin can change devices the way a player
-can at their signs and screens: from a web panel, a Discord bot, an
-automation, anything. Get a controller with `control(plugin)`, and say whose
-behalf it acts on with `as(playerUuid)`:
+Use `control(plugin)` to change settings from a web panel, Discord bot or
+automation. If you're acting on a player's behalf, pass their UUID to
+`as(playerUuid)`.
 
 ```java
 EzvacControl control = EzvacApi.get().control(this).as(user.minecraftId());
@@ -167,10 +158,10 @@ control.setTarget(thermostat.position(), 70.0).thenAccept(result -> {
 });
 ```
 
-**EZvac checks nothing.** It does what a controller asks, on any device.
-Deciding who may control which thermostat, and logging people in, is your
-plugin's job. The player you pass is only recorded: in
-`DeviceControlEvent`, and as "Last changed by" in `/hvac info`.
+**Check permissions in your addon.** Authenticate the user and check that
+they can control the device before calling the API. Passing a player UUID
+with `as(...)` identifies the player in `DeviceControlEvent` and in the
+"Last changed by" line of `/hvac info`. It doesn't grant permission.
 
 **Any thread.** Every call returns a `CompletableFuture` at once. The change
 is made on the main thread: straight away when you're already on it, else on
@@ -198,15 +189,18 @@ fridge's barrel). Each call's `ControlResult` has a `status` (`DONE`,
 `NOT_FOUND`, `NOT_SUPPORTED`, or `CANCELLED`), a short `message` fit to show
 a player, and the `device` as it is now.
 
-Before every change made through the API or by a button on a device's
-screen, EZvac fires `DeviceControlEvent`: the device, the setting, the value
-asked for, and its source (`API` with the plugin's name, `SCREEN`, or `MENU`,
-each with the player). Cancel it to stop the change: a claims plugin can keep
-strangers off a thermostat this way.
+EZvac fires `DeviceControlEvent` before applying a change. The event includes
+the device, setting, requested value and source. The source identifies the
+player when known.
 
-Since 1.14 (BETA 1.2) the control menus and the sneak-click toggles on
-thermostats and units fire it too, with the source `MENU`. When a plugin
-cancels a menu change, the button plays a dull note: tell the player why.
+| Origin | Where the change came from |
+| --- | --- |
+| `API` | A controller call. The source includes the plugin's name. |
+| `SCREEN` | A button on the device's screen. |
+| `MENU` | A control menu or a sneak-click on a thermostat or unit (API 1.14). |
+
+Cancel the event to prevent the change. If you cancel a menu action, the
+player hears a dull note. Send them a message explaining why.
 
 ## Letting players build
 
@@ -269,7 +263,7 @@ All fired on the main thread. They are informational, except
 | `PlayerClimateUpdateEvent` | Every player's climate is read again, on the HUD's cadence (`hud.update-ticks`, every half second by default), with the previous reading. Fired only while some plugin listens to it |
 | `ThermostatModeChangeEvent` | A system starts cooling or heating, or goes idle |
 | `ThermostatTargetChangeEvent` | A target changes, from the control menu (`MENU`), `/hvac thermostat set` (`COMMAND`), a plugin (`API`, 1.12) or a button on its screen (`SCREEN`, 1.12) |
-| `DeviceControlEvent` | A device is about to be changed through the API or by a button on its screen; cancellable (1.12) |
+| `DeviceControlEvent` | Cancel a change from the API or a screen button (1.12), or from a menu or sneak-click (1.14) |
 | `DeviceLinkEvent` | A player clicks with the link tool; its result says whether the click goes through (1.14) |
 | `EquipmentStateChangeEvent` | A heat pump, air conditioner, furnace, boiler or pool heat pump starts or stops |
 | `SeasonChangeEvent` | A world's season turns, as the days pass or when an admin sets it |
@@ -417,8 +411,7 @@ Call the API's methods on the main thread, except `latestFor`, which is safe
 from any thread (scoreboard and chat plugins often ask from other threads),
 and a controller's (1.12), which are safe from any thread and do their work
 on the main thread; `control.read(...)` reads views safely from anywhere.
-Everything the API hands out is an immutable snapshot: keep it as long as you
-like, but it won't change; ask again for fresh numbers.
+Readings and device views are immutable snapshots. Ask again for fresh numbers.
 
 ## An example addon
 
@@ -470,19 +463,26 @@ depend: [EZvac]
   changelog first.
 - The API's version is separate from EZvac's: check `apiVersion()`, or the
   `@since` tags in the Javadoc.
-- **Which EZvac has which API:** 1.0 came with ALPHA 2.1 Pilot 4, 1.1 with
-  ALPHA 2.1 (HUD sections), 1.2 with ALPHA 2.2 (every device, and the device
-  events), and 1.3 with ALPHA 3.0 (linked systems: `thermostatAt`,
-  `thermostatOf`, the link tool), 1.4 with ALPHA 3.1 (`EquipmentView.tier()`),
-  1.5 with ALPHA 3.2 (`AirQuality`, air purifiers, air monitors and air
-  sensors, `Wind` and wind sensors), 1.6 with BETA 1.0 (`SystemSize`,
-  `ServerSettingsView`, weather stations, `airflowStrength()`, `unitsOff()`),
-  and 1.7 with BETA 1.0 Pilot 2 (`WeatherStationView.areaRadius()` and
-  `areaHeight()`, `ThermostatView.profile()`, `mini()`, `attention()` and
-  `blocked()`), and 1.8 with BETA 1.0 Pilot 3 (the wind's direction,
-  `windAt()`, `outdoorAirAt()`, `windForecast(location, days)`, and a
-  station's `wind()`, `airQuality()` and each day's `aqi()`), and 1.9 with
-  BETA 1.0 Pilot 4 (`precipitationAt()`, `snowLineAt()`, `freezingWaterF()`, `dailyMeanAirF()`, `WeatherPlan`, `WeatherEvent`, `setWeatherPlan()`, `Precipitation`,
-  `SeasonView.progress()`, and `registerAddon()` with `Addon` and `AddonSwitches`), and 1.10 with BETA 1.0
-  Pilot 5 (`systemSpace()` and `SystemSpace`), and 1.11 (`setShowsWeather()`, `HudContext.gauge()`), and 1.12 with BETA 1.0 Pilot 7 (refrigeration: `ClimateUnitView.Kind` `MINI_FRIDGE`, `FRIDGE`, `REFRIGERATOR` and `DEEP_FREEZER` with `insideF()`, and `storageTemperatureF()`, also by slot; and controlling devices: `control()`, `EzvacControl`, `ControlResult`, `ControlSource`, `DeviceControlEvent`, and `ThermostatTargetChangeEvent.Cause` `API` and `SCREEN`), and 1.13 with BETA 1.0 Pilot 8 (`ThermostatView.modeSince()`, `lastRun()` with `Run`, `timeInMode()`, and `loaded()` on thermostat, equipment and climate unit views), and 1.14 with BETA 1.2 (`build()` with `EzvacBuild` and `BuildResult`, `DeviceLinkEvent`, `deviceAt()`, `EzvacLinkTool.newTool()`, and `ControlSource.Origin.MENU`).
-  Depend on the oldest EZvac whose API has what you use.
+
+### API versions by release
+
+The table shows the first release tag for each API version. BETA 1.0 and
+BETA 1.1 both ship API 1.13.
+
+| API | First EZvac tag | Additions |
+| --- | --- | --- |
+| 1.14 | `BETA-1.2` | `EzvacBuild`, `BuildResult`, `DeviceLinkEvent`, `deviceAt()`, `EzvacLinkTool.newTool()` and `ControlSource.Origin.MENU` |
+| 1.13 | `BETA-1.0-P8` | Thermostat run history and timing, plus `loaded()` on thermostat, equipment and climate unit views |
+| 1.12 | `BETA-1.0-P7` | Refrigeration, `storageTemperatureF()`, `EzvacControl`, `DeviceControlEvent` and target changes from plugins and screens |
+| 1.11 | `BETA-1.0-P6` | `setShowsWeather()` and `HudContext.gauge()` |
+| 1.10 | `BETA-1.0-P5` | `systemSpace()` and `SystemSpace` |
+| 1.9 | `BETA-1.0-P4` | Precipitation, snow line, freezing point, daily mean temperature, weather plans, season progress and addon switches |
+| 1.8 | `BETA-1.0-P3` | Wind direction, local wind and air quality, wind forecasts and station AQI |
+| 1.7 | `BETA-1.0-P2` | Weather station coverage and thermostat methods `profile()`, `mini()`, `attention()` and `blocked()` |
+| 1.6 | `BETA-1.0-P1` | System sizing, server settings, weather stations, airflow strength and disabled unit counts |
+| 1.5 | `ALPHA-3.2` | Air quality, purifiers, air monitors, wind and new sensors |
+| 1.4 | `ALPHA-3.1` | Equipment tiers |
+| 1.3 | `ALPHA-3.0` | Linked systems, thermostat lookups and the link tool |
+| 1.2 | `ALPHA-2.2` | Device views and events |
+| 1.1 | `ALPHA-2.1` | HUD sections |
+| 1.0 | `ALPHA-2.1-P4` | First public API |
