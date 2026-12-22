@@ -1,5 +1,5 @@
-EZVAC ALPHA 3.0 FEATURES
-================================
+EZVAC FEATURES
+==============
 
 EZvac is a standalone HVAC and indoor-climate plugin for Paper 26.1 to 26.3
 and its forks, including Purpur (BETA 1.0). One jar, built against the Paper
@@ -1062,20 +1062,27 @@ PUBLIC API
   the device events (EzvacApiImpl.inApi): EZdebug+ switches exhaustively
   over device kinds and InstrumentView.Kind, and a new one would throw
   MatchException in addons built against 1.5.
-- EzvacApi (version 1.1, read-only apart from HUD sections) is registered
+- API 1.14 (BETA 1.2) lets addons build for players with build(plugin),
+  handle link tool clicks through DeviceLinkEvent, create tools with
+  linkTool().newTool() and identify devices with deviceAt(position).
+  Addons decide who may build. Direct /hvac create still needs ezvac.admin.
+- API 1.12 added control(plugin) and the cancellable DeviceControlEvent.
+  API 1.14 also fires it for menus and sneak-click toggles (origin MENU).
+- EzvacApi is registered
   with Paper's services manager while EZvac is enabled (EzvacApiImpl in
   integration.api). Readings reuse AirflowService.temperatureAt /
   temperatureForBody, so they are the
   HUD's and /hvac temperature's numbers, variance included; outdoorAt reuses
   OutdoorTemperatureService.climateAt and seasonShiftAt; thermostat views take
-  their unit counts from HvacController.status. Every value is an immutable
-  record (ApiViews maps internals to them); temperatures are Fahrenheit.
+  their unit counts from HvacController.status. Readings and device views are immutable
+  records (ApiViews maps internals to them); temperatures are Fahrenheit.
 - Events, main thread, built only while their HandlerList has listeners
   (ApiEvents): PlayerClimateUpdateEvent from the HUD's update loop, which then
   reads every online player (ClimateHudService.ReadingObserver) and keeps the
   latest reading per player for latestFor (any thread); ThermostatModeChange
   from the controller's thermostat loop (mode before vs after);
-  ThermostatTargetChange from the control menu and /hvac thermostat set;
+  ThermostatTargetChange from menus, screen buttons, the API and
+  /hvac thermostat set;
   EquipmentStateChange from each cycle's started/stopped lists;
   SeasonChange from SeasonService (season before vs after any calendar change).
 - Devices (API 1.2): equipment(), vents(), instruments(), each also by world,

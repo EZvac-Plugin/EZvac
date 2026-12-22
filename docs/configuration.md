@@ -55,7 +55,7 @@ setup:
   done: true
 ```
 
-Whether an admin has been through the first-start setup (BETA 1.0),
+Whether an admin has been through the first-start setup,
 or chosen not to. A new install writes `done: false`, and admins are asked in
 chat when they join until someone finishes or skips it; servers upgrading
 from an earlier version get `true` and are never asked. `/hvac setup` runs it
@@ -70,14 +70,14 @@ updates:
   channel: auto
 ```
 
-New in BETA 1.0. EZvac checks GitHub for a newer release in the background:
+EZvac checks GitHub for a newer release in the background:
 once at start-up, then every 6 hours. It only reads GitHub's public list of
 releases.
 
 - **A newer one is logged,** with a link.
 - **`notify-admins`:** players with `ezvac.admin` are also told when they
   join, with a link they can click.
-- **`channel`** (BETA 1.0): which releases it hears about.
+- **`channel`**: which releases it hears about.
   `stable`: full releases and their hotfixes only, even on a pilot. `pilot`:
   pilots too, the test builds before a full release. `auto`, the default:
   `pilot` on a pilot, `stable` on a full release. Quick settings › Updates
@@ -93,7 +93,7 @@ hours later.
 
 ## metrics
 
-Anonymous usage statistics (BETA 1.0), through
+Anonymous usage statistics, through
 [bStats](https://bstats.org/plugin/bukkit/EZvac/35377), so the project can see
 how many servers and players run EZvac and which versions are in use.
 
@@ -127,7 +127,7 @@ addons:
   parts-enabled: []
 ```
 
-What [`/hvac addons`](screens-and-menus.md#addons) has switched (BETA 1.0): an addon by its plugin's name (`EZclimates`), a part as
+What [`/hvac addons`](screens-and-menus.md#addons) has switched: an addon by its plugin's name (`EZclimates`), a part as
 `Name/part` (`EZclimates/snow-and-ice`). `parts-enabled` is for a part that
 is off until a server switches it on, such as EZclimates' body temperature.
 EZvac never downloads or installs an addon. With `updates.check` on, the
@@ -141,7 +141,7 @@ ezdebug:
   enabled: true
 ```
 
-The built-in EZdebug (BETA 1.0): while an admin holds the link tool
+The built-in EZdebug: while an admin holds the link tool
 with a system selected, they see its equipment, signs and vents, the edge of
 its room and the openings it leaks through. It stands down while the
 EZdebug+ addon is installed and switched on. `/hvac addons` switches it.
@@ -153,11 +153,15 @@ devices:
   disabled: []
 ```
 
-New in BETA 1.0. Device kinds switched off server-wide: `heat-pump`,
+The following device types can be disabled across the server.
+
+`heat-pump`,
 `air-conditioner`, `furnace`, `boiler`, `pool-heat-pump`, `dehumidifier`,
-`humidifier`, `air-purifier`, `mini-fridge`, `fridge`, `refrigerator` and `deep-freezer`. Devices of a kind listed here stop, and no
-new one can be made; taken off the list, each runs again as it was set. A
-name that is no kind is pointed out at start-up and ignored.
+`humidifier`, `air-purifier`, `mini-fridge`, `fridge`, `refrigerator` and `deep-freezer`.
+
+Listing a type stops existing devices and prevents players from building
+new ones. Remove it to resume operation with the previous settings.
+EZvac warns about unknown names at startup and ignores them.
 
 [Quick settings](screens-and-menus.md#devices) switches them while the server
 runs, and writes the list here.
@@ -170,7 +174,7 @@ backups:
   keep: 10
 ```
 
-New in BETA 1.0. Backups of the registry go to `plugins/EZvac/backups/`.
+Backups of the registry go to `plugins/EZvac/backups/`.
 
 - **`auto-every-hours`:** 0 is off, or 4, 8, 12, 24, 48 or 168 (a week). It
   counts real time, through restarts. Any other value counts as off. Every 24
@@ -198,7 +202,7 @@ When the thermostat acts.
 
 ## simulation
 
-Devices in unloaded chunks (BETA 1.0).
+Devices in unloaded chunks.
 
 | Setting | Default | Meaning |
 | --- | ---: | --- |
@@ -261,11 +265,11 @@ The budget tiers (3.1). Variable-speed (★★★) isn't listed: it is the
 
 ## sizing
 
-New in BETA 1.0; see [Sizing](equipment.md#sizing).
+See [Sizing](equipment.md#sizing) for how EZvac calculates the capacity a building needs.
 
 | Setting | Default | Meaning |
 | --- | ---: | --- |
-| `enabled` | true | false: any size heats and cools as before BETA 1.0. Quick settings switches it while the server runs. A server upgrading from ALPHA gets `false` (BETA 1.0), so its builds don't change until the owner switches it on |
+| `enabled` | true | false: any size heats and cools as before BETA 1.0. Quick settings switches it while the server runs. A server upgrading from ALPHA gets `false`, so its builds don't change until the owner switches it on |
 | `cells-per-unit` | 1860 | Blocks of air one ★★★ unit heats or cools at the normal pace: a floor of about 465 blocks, 4 blocks high |
 | `pool-cells-per-unit` | 1500 | Blocks of water one ★★★ pool heater warms at the normal pace |
 | `maximum-speed-up` | 2.0 | The most a smaller system is sped up by |
@@ -320,14 +324,19 @@ audio:
 
 ## displays
 
-Every device shows on a floating screen in front of its sign. Since BETA 1.0
-that is the only display: `screens` is gone from this section, and a
-value left in an older file isn't read.
+EZvac shows device readings on floating screens. It ignores the old
+`displays.screens` setting. You can change the screen style under
+[`screens`](#screens).
 
 | Setting | Default | Meaning |
 | --- | ---: | --- |
-| `screens` | true | A floating screen in front of every EZvac sign; false shows the plain signs only, which are no longer supported (BETA 1.0): they get no new lines and may be removed |
 | `stars.full`, `stars.empty` | `★`, `☆` | How equipment tiers are drawn: ★★☆ is Standard. Change them for a resource pack, or for Bedrock players through Geyser |
+
+## screens
+
+| Setting | Default | Meaning |
+| --- | ---: | --- |
+| `new-look` | true | Use sign-sized panels. Set `screens.new-look` to `false` for classic floating screens. Both styles use screens instead of plain sign text. |
 
 See [Screens and control menus](screens-and-menus.md).
 
@@ -398,9 +407,9 @@ climate.
 | `swing-reduction` | 0.6 | Share of the day/night swing full rain takes away |
 | `water-share` | 0.1 | Share of the air's change natural water follows |
 | `wind-clear-ms`, `wind-rain-ms`, `wind-thunder-ms` | 1.5, 3, 5 | Outdoor wind for "feels like", in m/s. With the daily wind on, `wind-clear-ms` is unused and rain and thunder add their difference from it to the day's wind |
-| `snow-at-or-below-f` | 33 | While it rains, snow falls where EZvac's air is this cold or colder, and rain elsewhere; each 64-block area decides together, from the air at its ground (BETA 1.0; -40 to 50) |
-| `snow-in-winter-below-f` | 40 | The same line in winter, higher: real snow often falls a few degrees above freezing. 200 snows all winter wherever weather reaches (BETA 1.0) |
-| `dry-areas` | seasonal | Deserts, savannas and badlands in rain: `seasonal` (some rain spells reach them, by `dry-rain-chance`), `never` (dry, as vanilla), `thunder` (rain only in thunderstorms) or `always` (BETA 1.0). Only where an addon such as EZclimates shows EZvac's rain: elsewhere players see Minecraft's, and dry areas stay dry |
+| `snow-at-or-below-f` | 33 | While it rains, snow falls where EZvac's air is this cold or colder, and rain elsewhere; each 64-block area decides together, from the air at its ground (-40 to 50) |
+| `snow-in-winter-below-f` | 40 | The same line in winter, higher: real snow often falls a few degrees above freezing. 200 snows all winter wherever weather reaches |
+| `dry-areas` | seasonal | Deserts, savannas and badlands in rain: `seasonal` (some rain spells reach them, by `dry-rain-chance`), `never` (dry, as vanilla), `thunder` (rain only in thunderstorms) or `always`. Only where an addon such as EZclimates shows EZvac's rain: elsewhere players see Minecraft's, and dry areas stay dry |
 | `dry-rain-chance` | spring 0.1, summer 0.05, autumn 0.1, winter 0.6 | Under `seasonal`, the share of rain spells that reach dry areas in each season (0 to 1). Each spell is decided once, as it starts, for the whole world; spring's is used with seasons off |
 
 With `enabled: false` temperatures ignore the weather, but weather sensors
@@ -422,7 +431,7 @@ The daily wind (3.2). See [Wind](wind.md).
 | `dust` | 1.5 | How much dust a wind over 6 m/s lifts where the ground is dry |
 | `smoke-dispersal` | 0.03 | Share of the outdoor PM2.5 the wind thins out per m/s, at most 40% |
 | `pollen-spread` | 0.06 | Share the wind adds to the outdoor pollen per m/s, at most 1.8x |
-| `direction.variation` | 1.0 | How far each day strays from its climate's usual direction: 0 never, 1 as in nature, up to 2 (BETA 1.0) |
+| `direction.variation` | 1.0 | How far each day strays from its climate's usual direction: 0 never, 1 as in nature, up to 2 |
 | `direction.fronts` | true | Whether rain turns the westerlies: south ahead of it, southwest while it rains, west-northwest after |
 | `regions.enabled` | true | `false`: the same wind everywhere, terrain aside, as in 3.2 |
 | `regions.size-blocks` | 1500 | About how far across a region is (200-20000) |
@@ -446,7 +455,7 @@ A bad value makes its section fall back to the defaults, with a warning.
 
 ## feels-like
 
-New in BETA 1.0. See [Climate](climate.md#feels-like).
+See [Climate](climate.md#feels-like).
 
 | Setting | Default | Meaning |
 | --- | ---: | --- |
@@ -483,7 +492,7 @@ New in BETA 1.0. See [Climate](climate.md#feels-like).
 
 ## refrigeration
 
-Mini fridges, fridges, refrigerators and deep freezers (BETA 1.0); see [Refrigeration](fridges-and-freezers.md). Rates are per in-game hour.
+Mini fridges, fridges, refrigerators and deep freezers; see [Refrigeration](fridges-and-freezers.md). Rates are per in-game hour.
 
 | Setting | Default | |
 |---|---|---|
@@ -507,7 +516,7 @@ are per in-game hour.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | true | false hides every air reading, and purifiers sit idle |
-| `pollen` | true | false: no pollen outdoors or in, and readings say pollen is "Off" (BETA 1.0) |
+| `pollen` | true | false: no pollen outdoors or in, and readings say pollen is "Off" |
 | `reference-cells` | 1500 | The space size sources and purifiers are quoted for. A bigger space dilutes both; a small one concentrates smoke, up to 4x |
 | `settling` | fine 0.1, coarse 0.3, pollen 0.5 | Share of each kind that settles out of still air per hour |
 | `system-filter` | fine 0.15, coarse 0.5, pollen 0.8 | Share a system's own filter takes out per hour while its equipment runs |
@@ -515,10 +524,10 @@ are per in-game hour.
 | `sources.fire` | fine 25, coarse 10 | Fire and soul fire |
 | `sources.lava` | fine 6, coarse 4 | Lava in or around the space |
 | `sources.furnace` | fine 4, coarse 2 | A lit furnace (never EZvac's own). Before BETA 1.0 smokers and blast furnaces too |
-| `sources.smoker`, `sources.blast-furnace` | fine 6, coarse 2; fine 10, coarse 5 | A lit smoker, a lit blast furnace (BETA 1.0) |
+| `sources.smoker`, `sources.blast-furnace` | fine 6, coarse 2; fine 10, coarse 5 | A lit smoker, a lit blast furnace |
 | `sources.candle` | fine 1, coarse 0 | A lit candle block |
-| `sources.torch` | fine 0.3, coarse 0 | Each torch or lantern, soul and copper ones too; never a redstone torch (BETA 1.0) |
-| `outdoor-smoke.enabled` | true | Fires burning in the open (campfires, furnaces, smokers, blast furnaces, fire outside any room) spread smoke into the outdoor air downwind (BETA 1.0) |
+| `sources.torch` | fine 0.3, coarse 0 | Each torch or lantern, soul and copper ones too; never a redstone torch |
+| `outdoor-smoke.enabled` | true | Fires burning in the open (campfires, furnaces, smokers, blast furnaces, fire outside any room) spread smoke into the outdoor air downwind |
 | `outdoor-smoke.reach-blocks`, `outdoor-smoke.strength` | 96, 1.0 | How far it goes at most (8-256), and how thick it is (0-5) |
 | `pollen-levels` | 20, 80, 200 | Grains/m³ where pollen turns Moderate, High and Very high |
 | `purifier.range`, `purifier.maximum-cells` | 30, 50000 | Reach and size of a purifier's own space, as for a dehumidifier |
@@ -534,7 +543,7 @@ are per in-game hour.
 
 ## weather-stations
 
-New in BETA 1.0. See [Weather stations](weather-stations.md).
+See [Weather stations](weather-stations.md).
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -549,13 +558,13 @@ New in BETA 1.0. See [Weather stations](weather-stations.md).
 | --- | --- | --- |
 | `enabled` | true | The `/hvac hud` command works at all |
 | `style` | sidebar | `sidebar`, `actionbar` or `bossbar` |
-| `show-to-new-players` | false | Whether players who never chose see the HUD (BETA 1.0). A player's own `/hvac hud on` or `off` always wins. The setup asks |
+| `show-to-new-players` | false | Whether players who never chose see the HUD. A player's own `/hvac hud on` or `off` always wins. The setup asks |
 | `update-ticks` | 10 | How often each player's HUD is refreshed |
 | `none-text` | none | Shown where no system conditions the air |
 | `sidebar.title`, `sidebar.lines` | | The sidebar's title and lines |
 | `sidebar.yield-to-plugins` | TAB, … | Scoreboard plugins the sidebar steps aside for |
 | `actionbar.format`, `bossbar.format` | | The one-line formats |
-| `sections.hidden` | [] | Addon HUD sections never to show, by id, such as `liveexposure:body` ([addon sections](hud-and-placeholders.md#addon-sections)) |
+| `sections.hidden` | [] | Addon HUD sections never to show, by id, such as `ezclimates:body` ([addon sections](hud-and-placeholders.md#addon-sections)) |
 | `bar` | | `style`: `gauge` (BETA 1.0, the default: one line coloured cold to hot, with its `gauge` and `marker` symbols) or `blocks` (the `filled` and `empty` symbols and `empty-color`, as before); its `length`, and the `cold-f`/`hot-f` ends |
 | `comfort` | | The `cold`, `cool`, `comfortable`, `warm` and `hot` bands, each with its `label`, `color` and `below-f`/`above-f` |
 | `water` | | The same settings used while the player is in water |

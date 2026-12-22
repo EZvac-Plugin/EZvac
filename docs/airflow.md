@@ -49,8 +49,8 @@ afterwards to map every system again.
 
 ### Roofs and the outdoors
 
-New in BETA 1.0, with [sizing](equipment.md#sizing). Air under a roof goes as
-far as its vents reach. Once it steps out under open sky, through a door, a
+With [sizing](equipment.md#sizing) enabled, air under a roof goes as far
+as its vents reach. Once it steps out under open sky, through a door, a
 window or off a patio, it only goes **3 blocks** further before the outdoors
 swallows it:
 

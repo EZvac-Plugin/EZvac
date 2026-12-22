@@ -62,7 +62,7 @@ Each world with a sun has a year of four seasons, 30 Minecraft days each by
 default (a 120-day year, about 40 hours of play; 15 days before BETA 1.0). Temperatures follow a smooth curve: coldest in mid-winter, warmest
 in mid-summer, and average in mid-spring and mid-autumn.
 
-- Seasons move temperatures, and so whether rain falls as snow (BETA 1.0):
+- Seasons move temperatures, and so whether rain falls as snow:
   the plains snow in a cold winter. Biomes stay as Minecraft makes
   them.
 - `seasons.days-per-season` can be changed at any time (restart after): every
@@ -80,7 +80,7 @@ in mid-summer, and average in mid-spring and mid-autumn.
   time), but setting the clock back (`/time set day`, which restarts
   Minecraft's day count) never sends the year back to spring. With
   `doDaylightCycle` off, the season stands still.
-- A new calendar starts on Minecraft's own day count (BETA 1.0), so
+- A new calendar starts on Minecraft's own day count, so
   day 0 of a world is the first day of spring and a world on day 500 starts
   where day 500 falls. A world that already has a calendar keeps its season
   and day. (Before BETA 1.0, a new calendar started on the first day of
@@ -116,7 +116,7 @@ step. The outdoors at a spot is the average of the biomes around it, within
   narrow the day/night swing; snow cools by 3 °F.
 - Vanilla weather switches in an instant, so the effect eases in and out over
   about two in-game hours.
-- **Rain or snow is EZvac's own call** (BETA 1.0), by its air, so
+- **Rain or snow is EZvac's own call**, by its air, so
   the season and the time of day count: a cold night can turn evening rain
   to snow, and a warm spell rains on the tundra. Vanilla decides by biome
   alone.
@@ -185,7 +185,7 @@ wind; at the edge of a system's reach the outdoor wind blends in. Walls and
 roofs shelter a spot from it too (3.2): you feel the wind by how much sky
 reaches you. See [Wind](wind.md).
 
-**In the sun** (BETA 1.0) it feels warmer than in the shade: the sun
+**In the sun** it feels warmer than in the shade: the sun
 adds Steadman's radiation term. It is strongest at noon in summer, less in
 winter's lower sun, little under clouds or rain, none at night, and a breeze
 carries it away. Full sun is where nothing is above you; under leaves or a

@@ -16,7 +16,7 @@ reach (gold under 50%), and **Outside** where no system reaches.
 
 - It's off by default for each player, and EZvac remembers each player's
   choice across restarts. With no argument the command toggles it.
-- A server can show it to players who never chose (BETA 1.0):
+- A server can show it to players who never chose:
   `hud.show-to-new-players`, which [the setup](getting-started.md#the-setup)
   asks about along with the style. A player's own `/hvac hud on` or `off`
   always wins. The setup can also rename the title, as **Climate - Your
@@ -35,7 +35,7 @@ reach (gold under 50%), and **Outside** where no system reaches.
   weather, wind, and the season with the time of day: `Summer, day 3 · 14:30`)
   and **System** (what the system is doing, and the
   airflow). Each section has an accent heading with a rule under it.
-- **The gauge** (BETA 1.0) runs from cold to hot in the comfort colours,
+- **The gauge** runs from cold to hot in the comfort colours,
   blue through green to red, with a white ◆ where it feels. `hud.bar.style:
   blocks` brings back the ▮▯ bar from before.
 - **The system's line** starts with what it's doing: ♨ heating, ❄ cooling,
@@ -77,11 +77,11 @@ With [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) installed
 | `%ezvac_wind%` | `Windy 22 km/h W`, or `Calm` (3.2; the direction since BETA 1.0) |
 | `%ezvac_wind_level%`, `%ezvac_wind_speed%` | `Windy`, `22 km/h`: the level, and the speed in the server's units |
 | `%ezvac_wind_ms%`, `%ezvac_wind_kmh%`, `%ezvac_wind_mph%` | `6`, `22`, `14`: the speed as a whole number |
-| `%ezvac_wind_direction%`, `%ezvac_wind_degrees%` | `W`, `270`: where it blows from, as a compass point and in degrees (0 north); `none` when calm (BETA 1.0) |
+| `%ezvac_wind_direction%`, `%ezvac_wind_degrees%` | `W`, `270`: where it blows from, as a compass point and in degrees (0 north); `none` when calm |
 | `%ezvac_weather%` | `Rain` (`Clear`, `Thunder`, `Snow`): as players see it, so by Minecraft's biomes, and by EZvac's air where an addon such as EZclimates shows EZvac's rain and snow; empty in dry biomes where no rain reaches |
 | `%ezvac_season%` | `Summer` (`Spring`, `Autumn`, `Winter`; empty where there are no seasons) |
 | `%ezvac_season_day%` | `3`, the day of that season |
-| `%ezvac_time%` | `14:30`, Minecraft's time of day on a 24-hour clock (sunrise is 06:00); `none` in the Nether and the End (BETA 1.0) |
+| `%ezvac_time%` | `14:30`, Minecraft's time of day on a 24-hour clock (sunrise is 06:00); `none` in the Nether and the End |
 | `%ezvac_outdoor%` (`_outdoor_f`, `_outdoor_c`) | `88.0°F` |
 | `%ezvac_bar%` / `%ezvac_bar_plain%` | `━━━━━◆━━━━` (coloured / plain; `▮▮▮▮▮▯▯▯▯▯` with `bar.style: blocks`) |
 | `%ezvac_comfort%` | `Comfortable` |
@@ -112,7 +112,7 @@ and these tokens:
 `{thermostat}` `{mode}` `{system_mode}` `{mode_icon}` `{target}` `{zone}`
 `{version}`
 
-`{time}` is the time of day, `14:30` (BETA 1.0). The stock sidebar
+`{time}` is the time of day, `14:30`. The stock sidebar
 shows it at the end of the season line; with seasons off, that line shows the
 time alone. A sidebar still on the stock BETA 1.0 lines gains it when you
 upgrade.
@@ -124,14 +124,14 @@ when you upgrade to 3.2.
 
 `{wind}` is the wind you feel, `Calm` or `Windy 22 km/h W`, and `{wind_level}`
 just the word (3.2). `{wind_direction}` and `{wind_degrees}` give where it
-blows from (BETA 1.0). They read `none` in water, in the Nether and the End,
+blows from. They read `none` in water, in the Nether and the End,
 and with `wind` switched off. A stock sidebar gains a wind line too.
 
 `{system}` is the label of the thermostat whose air you're in, or `Headless`;
 `{group}`, its name before 3.0, still works in existing configs.
-`{system_mode}` (BETA 1.0) puts the system and what it's doing on one line,
+`{system_mode}` puts the system and what it's doing on one line,
 `Home: Holding 72.0°F`, and reads just `none` outside any system.
-`{mode_icon}` (BETA 1.0) is what it's doing as a coloured icon: ♨, ❄, ●, ⚠ or
+`{mode_icon}` is what it's doing as a coloured icon: ♨, ❄, ●, ⚠ or
 ○.
 
 When you upgrade to BETA 1.0, a sidebar that still has the stock lines of
@@ -140,11 +140,12 @@ accent headings. A sidebar you changed is left as it is.
 
 ### Addon sections
 
-Addons such as [LiveExposure](https://github.com/EZvac-Plugin/LiveExposure)
-can add their own lines to the HUD.
+Addons can add lines to the HUD. For example, [EZclimates](https://github.com/EZvac-Plugin/EZclimates)
+can show a player's body temperature on Minecraft 26.x.
+
 - **On the sidebar:** a line that is just `{addons}` shows every addon's
   section there. A line that is just `{section:<id>}` shows one section on
-  its own, such as `{section:liveexposure:body}`.
+  its own, such as `{section:ezclimates:body}`.
 - **On the action bar and boss bar:** a section shows only where you put
   `{section:<id>}` into the format, since those have one line.
 - **Hiding one:** list its id under `hud.sections.hidden`. `/hvac hud sections`

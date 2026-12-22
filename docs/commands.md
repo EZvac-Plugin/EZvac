@@ -6,7 +6,7 @@ block use the block you're looking at, within six blocks.
 `/hvac help` lists the commands you can use. Admins also get two pages, each
 one chat screen: `/hvac help build` (creating, linking and changing devices)
 and `/hvac help server` (quick settings, statistics, seasons, wind and
-updates). Tab completion only offers commands you can run (BETA 1.0).
+updates). Tab completion only offers commands you can run.
 
 ## Permissions
 
@@ -15,6 +15,10 @@ updates). Tab completion only offers commands you can run (BETA 1.0).
 | `ezvac.use` | everyone | help, readings, `/hvac list` and `info`, `/hvac forecast`, and using signs: thermostat targets and on/off, settings panels, dehumidifiers, humidifiers and air purifiers, sensor hubs, weather stations' forecasts, pressing sensors |
 | `ezvac.hud` | everyone | `/hvac hud` |
 | `ezvac.admin` | operators | creating, changing, linking and removing devices, changing the season and the wind, `stats`, `sync`, `update` and `quicksettings` |
+
+These permissions cover EZvac's own commands. A [building addon](api.md#letting-players-build)
+can let players create devices through its own commands and decide which
+link tool actions to allow. It doesn't give players access to `/hvac create`.
 
 ## For everyone (`ezvac.use`)
 
@@ -25,8 +29,8 @@ updates). Tab completion only offers commands you can run (BETA 1.0).
 | `/hvac hud [on\|off]` | Shows or hides the on-screen HUD for yourself (`ezvac.hud`). With no argument it toggles; your choice is remembered |
 | `/hvac list` | The systems in your world, with mode, room and target temperature, and how many units are running |
 | `/hvac season` | The season and its day ("Summer, day 3 of 30"), and how much it warms or cools the outdoors where you stand |
-| `/hvac wind` | Today's wind around you ("Windy, about 22 km/h from the W"), the wind where you stand and out in the open, and the next two days' (3.2; your own region's, with directions, since BETA 1.0) |
-| `/hvac forecast` | The next seven days from the weather stations within 400 blocks, nearest first (BETA 1.0, see [Weather stations](weather-stations.md)). Also `weatherfc` |
+| `/hvac wind` | Today's wind speed and direction where you stand and out in the open, plus a two-day forecast for your region |
+| `/hvac forecast` | The next seven days from the weather stations within 400 blocks, nearest first (see [Weather stations](weather-stations.md)). Also `weatherfc` |
 | `/hvac info` | Details of the device you're looking at: a thermostat (with its room's humidity, feels-like and air), equipment, a vent, a thermometer, an RPM monitor, a settings panel, a dehumidifier, humidifier or air purifier, a sensor or a sensor hub |
 
 ### Using signs and sensors
@@ -50,7 +54,7 @@ these in game.
 
 **`/hvac tutorial`** takes you to a guided first build in a world of its own,
 a hut on a floating platform, and **`/hvac tutorial leave`** brings you back
-where you were with your things (BETA 1.0). The world is deleted 10
+where you were with your things. The world is deleted 10
 seconds after its last player leaves. See
 [The tutorial](getting-started.md#the-tutorial).
 
@@ -58,7 +62,7 @@ seconds after its last player leaves. See
 
 | Command | Look at | Notes |
 | --- | --- | --- |
-| `/hvac create thermostat <label> [target]` | a sign, or a button on a wall | Target 60-85 °F, default 72. Labels may repeat. At a wall button it makes a **mini thermostat** (BETA 1.0) |
+| `/hvac create thermostat <label> [target]` | a sign, or a button on a wall | Target 60-85 °F, default 72. Labels may repeat. At a wall button it makes a **mini thermostat** |
 | `/hvac create poolthermostat <label> [target]` | a sign | Also `pool`. Starts in the pool range: 75-104 °F, default 82 |
 | `/hvac create heatpump [t1\|t2\|t3]` | a dispenser | Cools and heats |
 | `/hvac create ac [t1\|t2\|t3]` | a dispenser | Cools |
@@ -76,7 +80,7 @@ seconds after its last player leaves. See
 | `/hvac create purifier [label]` | its sign | Also `airpurifier`. A sign on an iron block that sits on a tube coral block, its filter (3.2). The coral can be placed afterwards (3.2 HOTFIX 1) |
 | `/hvac create sensor [label]` | a button | Stone, polished blackstone, mangrove, birch, cherry (air quality) or bamboo (wind, 3.2) |
 | `/hvac create sensor-hub [label]` | a sign | Also `sensorhub` |
-| `/hvac create weatherstation [label]` | the wall sign on its tower | Also `station`. The tower must be whole: see [Weather stations](weather-stations.md) (BETA 1.0) |
+| `/hvac create weatherstation [label]` | the wall sign on its tower | Also `station`. The tower must be whole: see [Weather stations](weather-stations.md) |
 
 An equipment tier (`t1`, `t2` or `t3`) is optional: two-stage unless given.
 Equipment, settings panels and RPM monitors are linked to a thermostat with the
@@ -152,15 +156,15 @@ game.
 
 | Command | Does |
 | --- | --- |
-| `/hvac quicksettings` (`qs`) | Opens the [quick settings](screens-and-menus.md#quick-settings) menu: device kinds and climate systems on or off, the season and the wind, units and sounds, addons, registry backups, health and updates (BETA 1.0) |
-| `/hvac setup` | The first-start setup again: units, wind, the HUD for new players, updates, backups, anonymous statistics and the official addons (BETA 1.0, see [The setup](getting-started.md#the-setup)). `/hvac setup skip` marks it done without asking |
-| `/hvac addons` | Opens the [Addons](screens-and-menus.md#addons) page: EZvac's official addons on this server, switched on and off (with their parts), the ones it doesn't have with their links, and which have an update (BETA 1.0) |
-| `/hvac stats` | Device totals and airflow statistics, and what each part of EZvac costs the server's tick over the last minute (BETA 1.0) |
-| `/hvac stats sizes` | Every system's size and openings, and what it has of the units it needs for cooling and heating, the worst sized first (BETA 1.0, see [Sizing](equipment.md#sizing)) |
+| `/hvac quicksettings` (`qs`) | Opens the [quick settings](screens-and-menus.md#quick-settings) menu: device kinds and climate systems on or off, the season and the wind, units and sounds, addons, registry backups, health and updates |
+| `/hvac setup` | The first-start setup again: units, wind, the HUD for new players, updates, backups, anonymous statistics and the official addons (see [The setup](getting-started.md#the-setup)). `/hvac setup skip` marks it done without asking |
+| `/hvac addons` | Opens the [Addons](screens-and-menus.md#addons) page: EZvac's official addons on this server, switched on and off (with their parts), the ones it doesn't have with their links, and which have an update |
+| `/hvac stats` | Device totals and airflow statistics, and what each part of EZvac costs the server's tick over the last minute |
+| `/hvac stats sizes` | Every system's size and openings, and what it has of the units it needs for cooling and heating, the worst sized first (see [Sizing](equipment.md#sizing)) |
 | `/hvac sync` | Applies block and world changes straight away instead of on the next update, and maps every system's air again: run it after building with `/fill` or WorldEdit, which don't tell EZvac |
-| `/hvac registry` | How `hvac.yml` read at this start: recovered from a backup, and the entries kept aside and why (BETA 1.0) |
+| `/hvac registry` | How `hvac.yml` read at this start: recovered from a backup, and the entries kept aside and why |
 | `/hvac registry repair --force` | Discards the entries kept aside for good, after copying `hvac.yml` aside. While EZvac is stopped on an unreadable file, salvages it instead: keeps every entry that still reads. Without `--force` it says what it would do. See [When hvac.yml is broken](upgrading-and-troubleshooting.md#when-hvacyml-is-broken) |
-| `/hvac update` | Checks GitHub for a newer EZvac now, and says whether it runs on this server's Minecraft (BETA 1.0, see below) |
+| `/hvac update` | Checks GitHub for a newer EZvac now, and says whether it runs on this server's Minecraft (see below) |
 | `/hvac hud sections` | The sections addons have added to the HUD, with the `{section:<id>}` token for each (see [HUD and placeholders](hud-and-placeholders.md#addon-sections)) |
 
 ### Seasons
@@ -185,15 +189,15 @@ with a sky have wind (see [Wind](wind.md)).
 
 | Command | Does |
 | --- | --- |
-| `/hvac wind set <calm\|breezy\|windy\|gale> [direction]` | Holds today's wind at that level, and from that direction if given (`nw`, `wsw` or degrees such as `270`, BETA 1.0), until the day ends, or the season calendar moves. It isn't saved |
+| `/hvac wind set <calm\|breezy\|windy\|gale> [direction]` | Holds today's wind at that level, and from that direction if given (`nw`, `wsw` or degrees such as `270`), until the day ends, or the season calendar moves. It isn't saved |
 | `/hvac wind set auto` | Lets the wind blow as it would again |
 
 As with the seasons, from the console add a world's name at the end.
 
 ### `/hvac update`
 
-New in BETA 1.0. It reads GitHub's list of releases, from chat or the
-console, and says one of three things:
+Run `/hvac update` in chat or from the console to check GitHub for releases.
+You'll see one of three messages.
 
 - **You're on the latest EZvac.**
 - **A newer one is out, and it works on this server's Minecraft,** with a
@@ -205,7 +209,7 @@ console, and says one of three things:
   server already has it.
 
 Like the update notifier, it follows the server's update channel
-(`updates.channel`, BETA 1.0): on Pilot it hears about newer pilots
+(`updates.channel`): on Pilot it hears about newer pilots
 too, and on Stable only about full releases and hotfixes. Up to date, it says
 "the latest stable release", "the latest EZvac on the Pilot channel", or, for
 a pilot on Stable, that it waits for the next full release. It works
