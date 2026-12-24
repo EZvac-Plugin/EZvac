@@ -1,6 +1,7 @@
 package com.github.blade.hvac.service;
 
 import com.github.blade.hvac.config.AirQualitySettings;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.simulation.AirQualityIndex;
 import com.github.blade.hvac.simulation.AirQualityModel;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -13,8 +14,8 @@ public final class AirText {
 
     /** {@code AQI 42}, or {@code AQI --} where the air can't be read. */
     public static String aqi(AirQualityModel.Air air) {
-        return air.known() ? com.github.blade.hvac.lang.Lang.text("air.aqi", com.github.blade.hvac.lang.Lang.arg("aqi", AirQualityIndex.aqi(air)))
-                : com.github.blade.hvac.lang.Lang.text("air.aqi", com.github.blade.hvac.lang.Lang.arg("aqi", "--"));
+        return air.known() ? Lang.text("air.aqi", Lang.arg("aqi", AirQualityIndex.aqi(air)))
+                : Lang.text("air.aqi", Lang.arg("aqi", "--"));
     }
 
     /** {@code 42}, or empty where the air can't be read. */
@@ -66,7 +67,7 @@ public final class AirText {
 
     /** The same, short for the HUD ("Med"). */
     public static String pollenHudName(AirQualityModel.Air air, AirQualitySettings settings) {
-        return settings.pollen() ? pollen(air, settings).hudName() : com.github.blade.hvac.lang.Lang.text("air.pollen-off");
+        return settings.pollen() ? pollen(air, settings).hudName() : Lang.text("air.pollen-off");
     }
 
     static final String POLLEN_OFF = "Off";
@@ -90,16 +91,16 @@ public final class AirText {
         if (!air.known()) return "AQI --";
         AirQualityIndex.Band band = band(air);
         String cause = band == AirQualityIndex.Band.GOOD ? "" : " · " + AirQualityIndex.dominant(air).cause();
-        return com.github.blade.hvac.lang.Lang.text("air.summary", com.github.blade.hvac.lang.Lang.arg("aqi", aqi(air)),
-                com.github.blade.hvac.lang.Lang.arg("band", band.displayName() + cause),
-                com.github.blade.hvac.lang.Lang.arg("pollen", pollenName(air, settings)));
+        return Lang.text("air.summary", Lang.arg("aqi", aqi(air)),
+                Lang.arg("band", band.displayName() + cause),
+                Lang.arg("pollen", pollenName(air, settings)));
     }
 
     /** PM2.5 and PM10 in µg/m³ and the pollen count, for /hvac info. */
     public static String details(AirQualityModel.Air air) {
-        if (!air.known()) return com.github.blade.hvac.lang.Lang.text("command.fridge.unmeasured");
-        return com.github.blade.hvac.lang.Lang.text("air.details", com.github.blade.hvac.lang.Lang.arg("pm25", String.format(Locale.US, "%.1f", air.pm25())),
-                com.github.blade.hvac.lang.Lang.arg("pm10", String.format(Locale.US, "%.0f", air.pm10())),
-                com.github.blade.hvac.lang.Lang.arg("pollen", String.format(Locale.US, "%.0f", air.pollen())));
+        if (!air.known()) return Lang.text("command.fridge.unmeasured");
+        return Lang.text("air.details", Lang.arg("pm25", String.format(Locale.US, "%.1f", air.pm25())),
+                Lang.arg("pm10", String.format(Locale.US, "%.0f", air.pm10())),
+                Lang.arg("pollen", String.format(Locale.US, "%.0f", air.pollen())));
     }
 }

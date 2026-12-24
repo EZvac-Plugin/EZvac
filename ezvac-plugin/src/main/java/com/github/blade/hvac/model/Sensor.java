@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import com.github.blade.hvac.lang.Lang;
 
 /**
  * A remote sensor: a button that measures the spot it is on, shown on any
@@ -24,7 +25,7 @@ public record Sensor(BlockKey position, String label, Kind reads) {
         private final String description;
         Kind(String description) { this.description = description; }
         /** For messages: "a weather sensor", "reads temperature and humidity". */
-        public String description() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.sensor", name())); }
+        public String description() { return Lang.text(Lang.key("device.sensor", name())); }
 
         /** Missing means temperature, the stone button's. */
         static Kind parse(Object value) {

@@ -1,5 +1,6 @@
 package com.github.blade.hvac.service;
 
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.model.EquipmentType;
 
 /**
@@ -44,8 +45,8 @@ public final class SystemLinks {
     public static String conflict(Shape system, Shape joining) {
         if (!(system.air() && joining.water()) && !(system.water() && joining.air())) return null;
         return system.water()
-                ? com.github.blade.hvac.lang.Lang.text("names.water-system")
-                : com.github.blade.hvac.lang.Lang.text("names.air-system");
+                ? Lang.text("names.water-system")
+                : Lang.text("names.air-system");
     }
 
     /**

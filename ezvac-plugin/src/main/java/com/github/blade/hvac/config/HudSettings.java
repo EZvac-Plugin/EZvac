@@ -2,6 +2,7 @@ package com.github.blade.hvac.config;
 
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -496,7 +497,7 @@ public record HudSettings(
         HudSettings d = defaults();
         ConfigurationSection hud = config.getConfigurationSection("hud");
         // A config without a hud section still follows the plugin-wide units.
-        if (hud == null) hud = new org.bukkit.configuration.MemoryConfiguration();
+        if (hud == null) hud = new MemoryConfiguration();
         // hud.units is no longer read: the plugin-wide units setting (2.1) decides.
         boolean celsius = TemperatureUnit.load(config, ignored -> { }) == TemperatureUnit.C;
         List<String> lines = hud.isList("sidebar.lines") ? hud.getStringList("sidebar.lines") : d.sidebarLines;

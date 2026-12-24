@@ -2,7 +2,7 @@ package com.github.blade.hvac.listener;
 
 import com.github.blade.hvac.HvacPlugin;
 import com.github.blade.hvac.api.control.ControlSource;
-import com.github.blade.hvac.api.event.DeviceControlEvent;
+import com.github.blade.hvac.api.ThermostatView;
 import com.github.blade.hvac.command.HvacCommand;
 import com.github.blade.hvac.model.*;
 import com.github.blade.hvac.service.AirflowService;
@@ -14,6 +14,7 @@ import com.github.blade.hvac.lang.Lang;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Openable;
 import org.bukkit.entity.Player;
@@ -31,6 +32,8 @@ import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import java.util.Locale;
+import java.util.Optional;
 
 import static com.github.blade.hvac.lang.Lang.arg;
 
@@ -89,21 +92,15 @@ public final class HvacListener implements Listener {
             player.sendMessage(Lang.message("block.not-allowed.switch"));
             return;
         }
-        if (!controlAllowed(player, thermostat.position(), DeviceControlEvent.Setting.ENABLED, !thermostat.enabled()))
-            return;
-        thermostat.setEnabled(!thermostat.enabled());
-        registry.markDirty();
-        displays.refreshThermostat(thermostat, true);
-        plugin.requestImmediateSync();
+        if (!plugin.controls().setEnabled(thermostat.position(), !thermostat.enabled(), clickedBy(player)).ok()) return;
         player.sendMessage(Lang.message(thermostat.enabled() ? "block.switched-on" : "block.switched-off",
                 arg("name", thermostat.id())));
     }
 
-    /** Whether other plugins let this player switch a device ({@link DeviceControlEvent}, API 1.14). */
-    private boolean controlAllowed(Player player, BlockKey key, DeviceControlEvent.Setting setting, Object value) {
-        var controls = plugin.controls();
-        return controls == null || controls.allowed(key, setting, value, new ControlSource(ControlSource.Origin.MENU,
-                java.util.Optional.empty(), java.util.Optional.of(player.getUniqueId())));
+    /** A player's click on a device, for {@code DeviceControls}: other plugins may stop it (API 1.14). */
+    private static ControlSource clickedBy(Player player) {
+        return new ControlSource(ControlSource.Origin.MENU, Optional.empty(),
+                Optional.of(player.getUniqueId()));
     }
 
     /** A plain click on a thermostat sign opens its control menu; the sign editor never opens. */
@@ -140,9 +137,8 @@ public final class HvacListener implements Listener {
         }
         OperatingProfile profile = event.getPlayer().isSneaking()
                 ? panel.profile().previous() : panel.profile().next();
-        registry.setProfile(panel.system(), profile);
-        displays.refreshSettingsPanel(panel, true);
-        plugin.requestImmediateSync();
+        if (!plugin.controls().setProfile(panel.position(), ThermostatView.Profile.valueOf(profile.name()),
+                clickedBy(event.getPlayer())).ok()) return;
         event.getPlayer().sendMessage(Lang.message("block.profile-set", arg("profile", Component.text(profile.name(),
                 profile == OperatingProfile.ECO ? NamedTextColor.GREEN
                 : profile == OperatingProfile.TURBO ? NamedTextColor.GOLD : NamedTextColor.AQUA))));
@@ -164,20 +160,15 @@ public final class HvacListener implements Listener {
         Player player = event.getPlayer();
         String name = unit.kind().displayName();
         if (!player.hasPermission("ezvac.use")) {
-            player.sendMessage(Lang.message("block.not-allowed.device", arg("device", name.toLowerCase(java.util.Locale.ROOT))));
+            player.sendMessage(Lang.message("block.not-allowed.device", arg("device", name.toLowerCase(Locale.ROOT))));
             return;
         }
-        if (player.isSneaking()) {
-            if (!controlAllowed(player, unit.position(), DeviceControlEvent.Setting.POWER, !unit.powered())) return;
-            unit.setPowered(!unit.powered());
-            player.sendMessage(Lang.message(unit.powered() ? "block.switched-on" : "block.switched-off", arg("name", name)));
-        } else {
+        if (!player.isSneaking()) {
             plugin.menus().open(player, unit);
             return;
         }
-        registry.markDirty();
-        displays.refreshClimateUnit(unit, true);
-        plugin.requestImmediateSync();
+        if (plugin.controls().setPowered(unit.position(), !unit.powered(), clickedBy(player)).ok())
+            player.sendMessage(Lang.message(unit.powered() ? "block.switched-on" : "block.switched-off", arg("name", name)));
     }
 
     /**
@@ -289,7 +280,7 @@ public final class HvacListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onSensorPowered(BlockRedstoneEvent event) {
-        if (event.getNewCurrent() <= 0 || !org.bukkit.Tag.BUTTONS.isTagged(event.getBlock().getType())) return;
+        if (event.getNewCurrent() <= 0 || !Tag.BUTTONS.isTagged(event.getBlock().getType())) return;
         BlockKey key = BlockKey.of(event.getBlock().getLocation());
         Thermostat thermostat = registry.thermostatAt(key);
         if (registry.sensorAt(key) != null || thermostat != null && thermostat.mini()) event.setNewCurrent(0);
@@ -555,7 +546,7 @@ public final class HvacListener implements Listener {
                     displays.invalidate(unit.position());
                     removed = true;
                     notice = Lang.text("block.removed.named", arg("device",
-                            unit.kind().displayName().toLowerCase(java.util.Locale.ROOT)), arg("name", unit.label()));
+                            unit.kind().displayName().toLowerCase(Locale.ROOT)), arg("name", unit.label()));
                 } else if (registry.sensorAt(key) != null) {
                     Sensor sensor = registry.removeSensor(key);
                     removed = true;

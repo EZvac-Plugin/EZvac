@@ -1,13 +1,19 @@
 package com.github.blade.hvac.lang;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.Context;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.ParsingException;
+import net.kyori.adventure.text.minimessage.tag.Tag;
+import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -20,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
@@ -44,9 +51,9 @@ public final class Lang {
      * other tag shows as typed.
      */
     private static final TagResolver STYLE = TagResolver.builder()
-            .resolver(net.kyori.adventure.text.minimessage.tag.standard.StandardTags.color())
-            .resolver(net.kyori.adventure.text.minimessage.tag.standard.StandardTags.decorations())
-            .resolver(net.kyori.adventure.text.minimessage.tag.standard.StandardTags.reset())
+            .resolver(StandardTags.color())
+            .resolver(StandardTags.decorations())
+            .resolver(StandardTags.reset())
             .build();
     static final MiniMessage MINI = MiniMessage.builder().tags(STYLE).build();
     /** A template that only colours and fills in placeholders, split into text and placeholder names. */
@@ -57,7 +64,7 @@ public final class Lang {
     private static volatile Map<String, String> english = read(ENGLISH);
     private static volatile Map<String, String> current = english;
     private static volatile String language = ENGLISH;
-    private static volatile Consumer<String> warn = message -> java.util.logging.Logger.getLogger("EZvac").warning(message);
+    private static volatile Consumer<String> warn = message -> Logger.getLogger("EZvac").warning(message);
     private static final Set<String> missing = ConcurrentHashMap.newKeySet();
 
     private Lang() {}
@@ -180,10 +187,10 @@ public final class Lang {
     /** A placeholder that is plain text, which {@link #text} can fill in without MiniMessage. */
     private record Plain(String name, String value, TagResolver resolver) implements TagResolver {
         @Override
-        public net.kyori.adventure.text.minimessage.tag.Tag resolve(String tag,
-                net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue arguments,
-                net.kyori.adventure.text.minimessage.Context context)
-                throws net.kyori.adventure.text.minimessage.ParsingException {
+        public Tag resolve(String tag,
+                ArgumentQueue arguments,
+                Context context)
+                throws ParsingException {
             return resolver.resolve(tag, arguments, context);
         }
 
@@ -231,7 +238,7 @@ public final class Lang {
             try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                 return flatten(YamlConfiguration.loadConfiguration(reader));
             }
-        } catch (java.io.IOException failure) {
+        } catch (IOException failure) {
             return Map.of();
         }
     }

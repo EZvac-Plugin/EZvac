@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -23,6 +24,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static com.github.blade.hvac.lang.Lang.arg;
 
@@ -113,7 +115,7 @@ public final class UpdateNotifier implements Listener {
      * again at once.
      */
     public void setChannel(String setting) {
-        String value = setting == null ? "auto" : setting.trim().toLowerCase(java.util.Locale.ROOT);
+        String value = setting == null ? "auto" : setting.trim().toLowerCase(Locale.ROOT);
         channelSetting = value.equals("stable") || value.equals("pilot") ? value : "auto";
         available = null;
         if (checking()) plugin.getServer().getScheduler().runTaskAsynchronously(plugin, this::check);
@@ -293,7 +295,7 @@ public final class UpdateNotifier implements Listener {
         if (!plugin.isEnabled()) return;
         try {
             plugin.getServer().getScheduler().runTask(plugin, action);
-        } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException disabling) {
+        } catch (IllegalStateException | IllegalPluginAccessException disabling) {
             // The plugin is shutting down; the next start checks again.
         }
     }

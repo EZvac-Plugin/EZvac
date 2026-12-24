@@ -6,6 +6,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -118,7 +119,7 @@ public final class ServerSwitches {
 
     public void setWindUnits(WindSettings.Units unit) {
         windUnits = unit;
-        write("wind.units", unit.name().toLowerCase(java.util.Locale.ROOT));
+        write("wind.units", unit.name().toLowerCase(Locale.ROOT));
     }
 
     public boolean ezdebug() { return ezdebug; }

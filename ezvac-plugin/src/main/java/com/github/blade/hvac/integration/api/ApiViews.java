@@ -1,7 +1,13 @@
 package com.github.blade.hvac.integration.api;
 
+import com.github.blade.hvac.api.ColdStorage;
 import com.github.blade.hvac.api.Wind;
 import com.github.blade.hvac.config.WindSettings;
+import com.github.blade.hvac.model.Freezer;
+import com.github.blade.hvac.model.Fridge;
+import com.github.blade.hvac.model.FridgeFreezer;
+import com.github.blade.hvac.model.MiniFridge;
+import com.github.blade.hvac.model.Refrigerator;
 import com.github.blade.hvac.simulation.WindModel;
 import com.github.blade.hvac.api.AirQuality;
 import com.github.blade.hvac.api.ClimateReading;
@@ -42,11 +48,14 @@ import com.github.blade.hvac.simulation.AirQualityModel;
 import com.github.blade.hvac.simulation.Psychrometrics;
 import com.github.blade.hvac.simulation.Seasons;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.OptionalInt;
+import java.util.TreeMap;
 
 /**
  * Turns EZvac's own objects into the public API's views (2.1). The
@@ -92,7 +101,7 @@ public final class ApiViews {
                 ThermostatView.Profile.valueOf(profile.name()), thermostat.mini(),
                 thermostat.attention().stream().map(each -> ThermostatView.Attention.valueOf(each.name())).toList(),
                 thermostat.modeSinceMillis() > 0L
-                        ? Optional.of(java.time.Instant.ofEpochMilli(thermostat.modeSinceMillis())) : Optional.empty(),
+                        ? Optional.of(Instant.ofEpochMilli(thermostat.modeSinceMillis())) : Optional.empty(),
                 lastRun(thermostat), thermostat.position().isChunkLoaded());
     }
 
@@ -101,8 +110,8 @@ public final class ApiViews {
         if (thermostat.lastRunMode() == OperatingMode.IDLE || thermostat.lastRunStartMillis() <= 0L
                 || thermostat.lastRunEndMillis() < thermostat.lastRunStartMillis()) return Optional.empty();
         return Optional.of(new ThermostatView.Run(mode(thermostat.lastRunMode()),
-                java.time.Instant.ofEpochMilli(thermostat.lastRunStartMillis()),
-                java.time.Instant.ofEpochMilli(thermostat.lastRunEndMillis())));
+                Instant.ofEpochMilli(thermostat.lastRunStartMillis()),
+                Instant.ofEpochMilli(thermostat.lastRunEndMillis())));
     }
 
     /** A weather station and its forecast (API 1.6); an empty forecast while it isn't forecasting. */
@@ -133,7 +142,7 @@ public final class ApiViews {
     /** A system's size and what it needs (API 1.6), from its cooling and heating assessments. */
     public static SystemSize systemSize(SystemId system, SizingModel.Assessment cooling,
                                         SizingModel.Assessment heating, Map<SystemId, Integer> contacts) {
-        Map<String, Integer> touching = new java.util.TreeMap<>();
+        Map<String, Integer> touching = new TreeMap<>();
         contacts.forEach((other, faces) -> touching.merge(other.key(), faces, Integer::sum));
         return new SystemSize(system.key(), cooling.size(), cooling.water(), cooling.openings(), cooling.openness(),
                 cooling.required(), cooling.installed(), heating.required(), heating.installed(), touching);
@@ -167,24 +176,24 @@ public final class ApiViews {
                 airQuality(unit.lastAir(), air),
                 unit instanceof AirPurifier purifier ? Optional.of(fan(purifier.mode())) : Optional.empty(),
                 unit instanceof AirPurifier purifier ? Optional.of(fan(purifier.speed())) : Optional.empty(),
-                unit instanceof com.github.blade.hvac.model.Refrigerator cold && Double.isFinite(cold.insideF())
+                unit instanceof Refrigerator cold && Double.isFinite(cold.insideF())
                         ? OptionalDouble.of(cold.insideF()) : OptionalDouble.empty(),
-                unit instanceof com.github.blade.hvac.model.Refrigerator cold ? Optional.of(cold(cold)) : Optional.empty(),
+                unit instanceof Refrigerator cold ? Optional.of(cold(cold)) : Optional.empty(),
                 unit.unit().isChunkLoaded());
     }
 
     /** A refrigeration appliance's door, frost, defrost, a refrigerator's fridge and a mini fridge's chiller (1.12). */
-    static com.github.blade.hvac.api.ColdStorage cold(com.github.blade.hvac.model.Refrigerator cold) {
-        var freezer = cold instanceof com.github.blade.hvac.model.Freezer f ? f : null;
-        var both = cold instanceof com.github.blade.hvac.model.FridgeFreezer f ? f : null;
-        var mini = cold instanceof com.github.blade.hvac.model.MiniFridge m ? m : null;
-        int barrels = cold instanceof com.github.blade.hvac.model.Fridge fridge ? fridge.barrels() : both != null ? 2 : 1;
-        return new com.github.blade.hvac.api.ColdStorage(cold.doorOpen(),
+    static ColdStorage cold(Refrigerator cold) {
+        var freezer = cold instanceof Freezer f ? f : null;
+        var both = cold instanceof FridgeFreezer f ? f : null;
+        var mini = cold instanceof MiniFridge m ? m : null;
+        int barrels = cold instanceof Fridge fridge ? fridge.barrels() : both != null ? 2 : 1;
+        return new ColdStorage(cold.doorOpen(),
                 freezer == null ? OptionalDouble.empty() : OptionalDouble.of(freezer.frost()),
                 freezer != null && freezer.defrosting(), freezer != null && freezer.autoDefrost(),
                 both != null && Double.isFinite(both.fridgeInsideF()) ? OptionalDouble.of(both.fridgeInsideF())
                         : OptionalDouble.empty(),
-                both == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(both.fridgeSetpoint()),
+                both == null ? OptionalInt.empty() : OptionalInt.of(both.fridgeSetpoint()),
                 mini != null && Double.isFinite(mini.chillerF()) ? OptionalDouble.of(mini.chillerF())
                         : OptionalDouble.empty(), barrels);
     }

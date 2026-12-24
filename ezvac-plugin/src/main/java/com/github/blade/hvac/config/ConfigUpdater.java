@@ -6,6 +6,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import com.github.blade.hvac.service.RegistryBackups;
 
 /**
  * Brings an existing config.yml up to date with the one bundled in the jar.
@@ -92,7 +93,7 @@ public final class ConfigUpdater {
             target.set(bubbles, List.of(new SoundSettings.Cue("block.bubble_column.upwards_ambient", 0.35f, 0.5f).line()));
         String backups = "backups.auto-every-hours";
         if (!added.contains(backups) && target.getInt(backups, 0) == 0)
-            target.set(backups, com.github.blade.hvac.service.RegistryBackups.DEFAULT_HOURS);
+            target.set(backups, RegistryBackups.DEFAULT_HOURS);
     }
 
     /** Added in BETA 1.0 Pilot 4, so its being added marks a server's first Pilot 4 start. */

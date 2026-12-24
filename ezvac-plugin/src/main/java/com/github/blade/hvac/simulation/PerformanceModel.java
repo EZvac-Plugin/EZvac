@@ -5,6 +5,7 @@ import com.github.blade.hvac.model.EquipmentType;
 import com.github.blade.hvac.model.OperatingMode;
 import com.github.blade.hvac.model.OperatingProfile;
 import com.github.blade.hvac.model.Tier;
+import java.util.List;
 
 /** Pure compressor/blower capacity and ramp calculations. */
 public final class PerformanceModel {
@@ -111,7 +112,7 @@ public final class PerformanceModel {
      * the outdoors (0 when the outdoors helps), as {@code sizeFactor} scales
      * them (NaN with building size off).
      */
-    public static Hold hold(java.util.List<Unit> units, OperatingMode mode, OperatingProfile profile,
+    public static Hold hold(List<Unit> units, OperatingMode mode, OperatingProfile profile,
                             double sizeFactor, double lossFPerHour, HvacSettings settings) {
         if (mode == OperatingMode.IDLE || !(lossFPerHour > 0.0) || units.isEmpty()) return Hold.NONE;
         double rate = mode == OperatingMode.HEATING ? settings.heatingRateFPerHour() : settings.coolingRateFPerHour();
@@ -128,7 +129,7 @@ public final class PerformanceModel {
     }
 
     /** What a system's units deliver together, steady, all asked for the same. */
-    static double delivered(java.util.List<Unit> units, double request, OperatingProfile profile, double sizeFactor,
+    static double delivered(List<Unit> units, double request, OperatingProfile profile, double sizeFactor,
                             HvacSettings settings) {
         double fixed = 0.0, variable = 0.0;
         for (Unit unit : units) {

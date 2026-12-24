@@ -3,6 +3,7 @@ package com.github.blade.hvac.model;
 import org.bukkit.Material;
 
 import java.util.Locale;
+import com.github.blade.hvac.lang.Lang;
 
 public enum EquipmentType {
     HEAT_PUMP(true, true, Material.WATER, "Heat pump", false),
@@ -55,7 +56,7 @@ public enum EquipmentType {
      * boilers ran on the compressors' variable-speed curve by mistake.
      */
     public boolean fixedSpeed() { return this == FURNACE || this == BOILER; }
-    public String displayName() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.equipment", name())); }
+    public String displayName() { return Lang.text(Lang.key("device.equipment", name())); }
 
     /**
      * A missing type still defaults to a heat pump, but an unrecognised one is

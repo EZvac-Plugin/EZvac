@@ -1,10 +1,13 @@
 package com.github.blade.hvac.listener;
 
 import com.github.blade.hvac.model.BlockKey;
+import com.github.blade.hvac.model.Freezer;
 import com.github.blade.hvac.model.FridgeFreezer;
+import com.github.blade.hvac.model.MiniFridge;
 import com.github.blade.hvac.model.Refrigerator;
 import com.github.blade.hvac.service.ClimateUnitService;
 import com.github.blade.hvac.service.DisplayService;
+import com.github.blade.hvac.service.FreezerFrost;
 import com.github.blade.hvac.service.HvacRegistry;
 import org.bukkit.block.Barrel;
 import org.bukkit.event.EventHandler;
@@ -23,10 +26,10 @@ public final class RefrigeratorListener implements Listener {
     private final HvacRegistry registry;
     private final ClimateUnitService units;
     private final DisplayService displays;
-    private final com.github.blade.hvac.service.FreezerFrost frost;
+    private final FreezerFrost frost;
 
     public RefrigeratorListener(HvacRegistry registry, ClimateUnitService units, DisplayService displays,
-                                com.github.blade.hvac.service.FreezerFrost frost) {
+                                FreezerFrost frost) {
         this.registry = registry;
         this.units = units;
         this.displays = displays;
@@ -45,10 +48,10 @@ public final class RefrigeratorListener implements Listener {
             return;
         }
         // A mini fridge's walls are in place before anyone sees inside.
-        if (refrigerator instanceof com.github.blade.hvac.model.MiniFridge mini) frost.showWalls(mini);
+        if (refrigerator instanceof MiniFridge mini) frost.showWalls(mini);
         double letIn = refrigerator.opened(units.airAround(refrigerator), units.climate().refrigeration());
         // A freezer's frost: the air that came in leaves some behind, more when it's humid; seen at once.
-        if (refrigerator instanceof com.github.blade.hvac.model.Freezer freezer) {
+        if (refrigerator instanceof Freezer freezer) {
             freezer.frostFromOpening(units.humidityAround(freezer), letIn, units.climate().refrigeration());
             frost.show(freezer);
         }

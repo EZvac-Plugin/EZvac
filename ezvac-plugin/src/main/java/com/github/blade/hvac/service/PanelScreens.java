@@ -22,11 +22,14 @@ import org.joml.AxisAngle4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 
 /**
  * Draws {@link Panel}s on sign faces (BETA 1.0 Pilot 7, the new look): a
@@ -365,26 +368,26 @@ public final class PanelScreens {
      */
     public void animate(long tick) {
         // Where the players are, gathered once a tick: each turning screen then just measures, with no entity search.
-        Map<UUID, java.util.List<Location>> players = null;
+        Map<UUID, List<Location>> players = null;
         for (Map.Entry<BlockKey, Shown> entry : screens.entrySet()) {
             if (!entry.getValue().turns) continue;
             if (players == null) {
                 players = new HashMap<>();
                 for (Player player : plugin.getServer().getOnlinePlayers())
-                    players.computeIfAbsent(player.getWorld().getUID(), ignored -> new java.util.ArrayList<>())
+                    players.computeIfAbsent(player.getWorld().getUID(), ignored -> new ArrayList<>())
                             .add(player.getLocation());
             }
             try {
                 animate(entry.getKey(), entry.getValue(), tick, players);
             } catch (RuntimeException failed) {
                 // One screen that can't be turned never stops the others; the next refresh puts it right.
-                plugin.getLogger().log(java.util.logging.Level.FINE, "Could not animate the panel at " + entry.getKey(), failed);
+                plugin.getLogger().log(Level.FINE, "Could not animate the panel at " + entry.getKey(), failed);
             }
         }
     }
 
-    private void animate(BlockKey position, Shown shown, long tick, Map<UUID, java.util.List<Location>> players) {
-        java.util.List<Location> here = players.get(position.worldId());
+    private void animate(BlockKey position, Shown shown, long tick, Map<UUID, List<Location>> players) {
+        List<Location> here = players.get(position.worldId());
         if (here == null) return;
         // Players near: measured twice a second, not every tick.
         if (tick >= shown.nextNearCheck) {

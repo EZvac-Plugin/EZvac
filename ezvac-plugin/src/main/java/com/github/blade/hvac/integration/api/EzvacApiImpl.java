@@ -1,7 +1,20 @@
 package com.github.blade.hvac.integration.api;
 
+import com.github.blade.hvac.addons.AddonService;
 import com.github.blade.hvac.api.AirQuality;
+import com.github.blade.hvac.api.Precipitation;
+import com.github.blade.hvac.api.SystemSpace;
+import com.github.blade.hvac.api.WeatherPlan;
 import com.github.blade.hvac.api.Wind;
+import com.github.blade.hvac.api.addon.Addon;
+import com.github.blade.hvac.api.addon.AddonSwitches;
+import com.github.blade.hvac.api.build.BuildResult;
+import com.github.blade.hvac.api.build.EzvacBuild;
+import com.github.blade.hvac.api.control.EzvacControl;
+import com.github.blade.hvac.api.event.DeviceLinkEvent;
+import com.github.blade.hvac.command.HvacCommand;
+import com.github.blade.hvac.lang.UserError;
+import com.github.blade.hvac.model.Refrigerator;
 import com.github.blade.hvac.simulation.AirQualityModel;
 import com.github.blade.hvac.simulation.WindModel;
 import com.github.blade.hvac.config.WindSettings;
@@ -54,20 +67,31 @@ import com.github.blade.hvac.service.SeasonService;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 /**
@@ -115,11 +139,11 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     }
 
     /** Every click with the link tool asks plugins first (API 1.14): DeviceLinkEvent's result decides. */
-    private org.bukkit.event.Event.Result linkGate(Player player, org.bukkit.inventory.ItemStack tool,
-                                                   com.github.blade.hvac.api.event.DeviceLinkEvent.Action action,
-                                                   org.bukkit.block.Block block, boolean sneaking) {
+    private Event.Result linkGate(Player player, ItemStack tool,
+                                                   DeviceLinkEvent.Action action,
+                                                   Block block, boolean sneaking) {
         BlockKey key = BlockKey.of(block.getLocation());
-        var event = new com.github.blade.hvac.api.event.DeviceLinkEvent(player, tool, action, ApiViews.position(key),
+        var event = new DeviceLinkEvent(player, tool, action, ApiViews.position(key),
                 block.getType(), linkTarget(key), linkTool.selection(tool), sneaking);
         Bukkit.getPluginManager().callEvent(event);
         return event.getResult();
@@ -127,33 +151,33 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
 
     // ---- building for players (API 1.14) ----
 
-    private com.github.blade.hvac.command.HvacCommand builder;
+    private HvacCommand builder;
     /** The devices added while a build call runs; null otherwise. */
     private List<Object> building;
 
     /** Set once the command exists: building for players runs its create code. */
-    public void setBuilder(com.github.blade.hvac.command.HvacCommand command) { this.builder = command; }
+    public void setBuilder(HvacCommand command) { this.builder = command; }
 
     @Override
-    public com.github.blade.hvac.api.build.EzvacBuild build(org.bukkit.plugin.Plugin plugin) {
+    public EzvacBuild build(Plugin plugin) {
         Objects.requireNonNull(plugin, "plugin");
-        return new com.github.blade.hvac.api.build.EzvacBuild() {
+        return new EzvacBuild() {
             @Override
-            public org.bukkit.plugin.Plugin plugin() { return plugin; }
+            public Plugin plugin() { return plugin; }
 
             @Override
-            public com.github.blade.hvac.api.build.BuildResult create(Player player, List<String> args) {
+            public BuildResult create(Player player, List<String> args) {
                 return buildFor(player, args);
             }
         };
     }
 
-    private com.github.blade.hvac.api.build.BuildResult buildFor(Player player, List<String> args) {
+    private BuildResult buildFor(Player player, List<String> args) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(args, "args");
         if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("Build on the server's main thread");
         if (builder == null) throw new IllegalStateException("EZvac hasn't finished starting");
-        org.bukkit.block.Block block = player.getTargetBlockExact(6);
+        Block block = player.getTargetBlockExact(6);
         Position position = block == null ? null : ApiViews.position(BlockKey.of(block.getLocation()));
         List<Object> made = new ArrayList<>();
         List<Object> outer = building;
@@ -161,13 +185,13 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
         try {
             builder.createForAddon(player, List.copyOf(args));
         } catch (IllegalArgumentException refused) {
-            return com.github.blade.hvac.api.build.BuildResult.refused(position,
-                    com.github.blade.hvac.lang.UserError.describe(refused));
+            return BuildResult.refused(position,
+                    UserError.describe(refused));
         } finally {
             building = outer;
         }
         Optional<HvacDevice> device = made.stream().filter(EzvacApiImpl::inApi).findFirst().map(this::device);
-        return new com.github.blade.hvac.api.build.BuildResult(true, device, Optional.ofNullable(position),
+        return new BuildResult(true, device, Optional.ofNullable(position),
                 Optional.empty());
     }
 
@@ -199,7 +223,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     }
 
     @Override
-    public Optional<com.github.blade.hvac.api.SystemSpace> systemSpace(World world, String system) {
+    public Optional<SystemSpace> systemSpace(World world, String system) {
         if (world == null || system == null) return Optional.empty();
         SystemId id;
         try {
@@ -209,14 +233,14 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
         }
         AirflowService.Space space = airflow.space(id);
         if (space == null) return Optional.empty();
-        return Optional.of(new com.github.blade.hvac.api.SystemSpace(system, positions(world, space.edge()),
+        return Optional.of(new SystemSpace(system, positions(world, space.edge()),
                 positions(world, space.openings()), space.water(), space.capped()));
     }
 
-    private static java.util.List<com.github.blade.hvac.api.Position> positions(World world, long[] cells) {
-        java.util.List<com.github.blade.hvac.api.Position> out = new java.util.ArrayList<>(cells.length);
+    private static List<Position> positions(World world, long[] cells) {
+        List<Position> out = new ArrayList<>(cells.length);
         for (long cell : cells)
-            out.add(new com.github.blade.hvac.api.Position(world.getUID(), AirflowService.unpackX(cell),
+            out.add(new Position(world.getUID(), AirflowService.unpackX(cell),
                     AirflowService.unpackY(cell), AirflowService.unpackZ(cell)));
         return out;
     }
@@ -224,7 +248,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     @Override
     public ServerSettingsView serverSettings() {
         if (switches == null) return EzvacApi.super.serverSettings();
-        java.util.Set<String> off = new java.util.TreeSet<>();
+        Set<String> off = new TreeSet<>();
         for (DeviceKind kind : DeviceKind.values()) if (switches.isOff(kind)) off.add(kind.configName());
         return new ServerSettingsView(off, switches.airQuality(), switches.pollen(), switches.wind(),
                 switches.seasons(), switches.sizing());
@@ -236,7 +260,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
         List<WeatherStationView> out = new ArrayList<>();
         for (WeatherStation station : registry.weatherStations())
             if (station.position().worldId().equals(world.getUID())) out.add(stationView(station));
-        out.sort(java.util.Comparator.comparing((WeatherStationView view) -> view.position().x())
+        out.sort(Comparator.comparing((WeatherStationView view) -> view.position().x())
                 .thenComparing(view -> view.position().z()).thenComparing(view -> view.position().y()));
         return List.copyOf(out);
     }
@@ -532,11 +556,11 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     }
 
     @Override
-    public com.github.blade.hvac.api.Precipitation precipitationAt(World world, int x, int y, int z) {
+    public Precipitation precipitationAt(World world, int x, int y, int z) {
         return switch (outdoor.fallingAt(world, x, y, z)) {
-            case NONE -> com.github.blade.hvac.api.Precipitation.NONE;
-            case RAIN -> com.github.blade.hvac.api.Precipitation.RAIN;
-            case SNOW -> com.github.blade.hvac.api.Precipitation.SNOW;
+            case NONE -> Precipitation.NONE;
+            case RAIN -> Precipitation.RAIN;
+            case SNOW -> Precipitation.SNOW;
         };
     }
 
@@ -556,32 +580,32 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     }
 
     @Override
-    public void setWeatherPlan(org.bukkit.plugin.Plugin plugin, com.github.blade.hvac.api.WeatherPlan plan) {
-        java.util.Objects.requireNonNull(plugin, "plugin");
+    public void setWeatherPlan(Plugin plugin, WeatherPlan plan) {
+        Objects.requireNonNull(plugin, "plugin");
         outdoor.plannedWeather().set(plugin, plan);
     }
 
-    private com.github.blade.hvac.addons.AddonService addons;
+    private AddonService addons;
 
     /** The Addons menu's service, once it is set up: addons register after EZvac has started. */
-    public void setAddons(com.github.blade.hvac.addons.AddonService addons) { this.addons = addons; }
+    public void setAddons(AddonService addons) { this.addons = addons; }
 
     @Override
-    public com.github.blade.hvac.api.addon.AddonSwitches registerAddon(org.bukkit.plugin.Plugin plugin,
-                                                                       com.github.blade.hvac.api.addon.Addon addon) {
-        java.util.Objects.requireNonNull(plugin, "plugin");
-        java.util.Objects.requireNonNull(addon, "addon");
-        return addons == null ? com.github.blade.hvac.api.addon.AddonSwitches.ALL_ON : addons.register(plugin, addon);
+    public AddonSwitches registerAddon(Plugin plugin,
+                                                                       Addon addon) {
+        Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(addon, "addon");
+        return addons == null ? AddonSwitches.ALL_ON : addons.register(plugin, addon);
     }
 
     @Override
-    public Optional<com.github.blade.hvac.api.WeatherPlan> weatherPlan() {
+    public Optional<WeatherPlan> weatherPlan() {
         return outdoor.plannedWeather().plan();
     }
 
     /** A plugin's weather plan goes with it (API 1.9). */
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onPlanOwnerDisable(org.bukkit.event.server.PluginDisableEvent event) {
+    public void onPlanOwnerDisable(PluginDisableEvent event) {
         outdoor.plannedWeather().dropFrom(event.getPlugin());
         weatherShownBy.remove(event.getPlugin().getName());
     }
@@ -592,7 +616,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     public double storageTemperatureF(World world, int x, int y, int z) {
         if (world == null || !world.isChunkLoaded(x >> 4, z >> 4)) return Double.NaN;
         BlockKey key = BlockKey.of(new Location(world, x, y, z));
-        com.github.blade.hvac.model.Refrigerator refrigerator = registry.refrigeratorAt(key);
+        Refrigerator refrigerator = registry.refrigeratorAt(key);
         if (refrigerator != null && refrigerator.keepsCold(key) && Double.isFinite(refrigerator.insideAt(key)))
             return refrigerator.insideAt(key);
         return readingAt(new Location(world, x + 0.5, y + 0.5, z + 0.5)).temperatureF();
@@ -602,7 +626,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     public double storageTemperatureF(World world, int x, int y, int z, int slot) {
         if (world == null || !world.isChunkLoaded(x >> 4, z >> 4)) return Double.NaN;
         BlockKey key = BlockKey.of(new Location(world, x, y, z));
-        com.github.blade.hvac.model.Refrigerator refrigerator = registry.refrigeratorAt(key);
+        Refrigerator refrigerator = registry.refrigeratorAt(key);
         if (refrigerator != null && refrigerator.keepsCold(key) && Double.isFinite(refrigerator.insideAt(key, slot)))
             return refrigerator.insideAt(key, slot);
         return storageTemperatureF(world, x, y, z);
@@ -611,10 +635,10 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     // ---- API 1.11 ----
 
     /** Plugins showing EZvac's rain and snow, by name: in which worlds. */
-    private final Map<String, java.util.function.Predicate<World>> weatherShownBy = new java.util.LinkedHashMap<>();
+    private final Map<String, Predicate<World>> weatherShownBy = new LinkedHashMap<>();
 
     @Override
-    public void setShowsWeather(org.bukkit.plugin.Plugin plugin, java.util.function.Predicate<World> worlds) {
+    public void setShowsWeather(Plugin plugin, Predicate<World> worlds) {
         Objects.requireNonNull(plugin, "plugin");
         if (worlds == null) weatherShownBy.remove(plugin.getName());
         else weatherShownBy.put(plugin.getName(), worlds);
@@ -629,8 +653,8 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
      * seasonal looks on, in an overworld (where it shows them).
      */
     boolean showsWeather(World world) {
-        for (Map.Entry<String, java.util.function.Predicate<World>> shower : weatherShownBy.entrySet()) {
-            org.bukkit.plugin.Plugin there = org.bukkit.Bukkit.getPluginManager().getPlugin(shower.getKey());
+        for (Map.Entry<String, Predicate<World>> shower : weatherShownBy.entrySet()) {
+            Plugin there = Bukkit.getPluginManager().getPlugin(shower.getKey());
             if (there != null && there.isEnabled() && shower.getValue().test(world)) return true;
         }
         if (weatherShownBy.containsKey(EZCLIMATES) || addons == null || !addons.runs(EZCLIMATES)) return false;
@@ -645,11 +669,11 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
 
     /** The changes plugins make (and screen buttons), once EZvac has started. */
     private volatile DeviceControls controls;
-    private org.bukkit.plugin.Plugin ezvac;
+    private Plugin ezvac;
     /** Control calls from other threads still waiting for the main thread. */
-    private final java.util.Set<java.util.concurrent.CompletableFuture<?>> waiting = ControlImpl.waitingSet();
+    private final Set<CompletableFuture<?>> waiting = ControlImpl.waitingSet();
 
-    public void setControls(DeviceControls controls, org.bukkit.plugin.Plugin ezvac) {
+    public void setControls(DeviceControls controls, Plugin ezvac) {
         this.controls = controls;
         this.ezvac = ezvac;
     }
@@ -660,7 +684,7 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     }
 
     @Override
-    public com.github.blade.hvac.api.control.EzvacControl control(org.bukkit.plugin.Plugin plugin) {
+    public EzvacControl control(Plugin plugin) {
         if (ezvac == null) throw new IllegalStateException("EZvac hasn't finished starting");
         return new ControlImpl(ezvac, plugin, Optional.empty(), () -> controls, waiting);
     }
@@ -669,11 +693,11 @@ public final class EzvacApiImpl implements EzvacApi, Listener, ClimateHudService
     public Optional<HvacDevice> deviceView(BlockKey key) {
         Thermostat thermostat = registry.thermostatAt(key);
         if (thermostat != null) return Optional.of(view(thermostat));
-        com.github.blade.hvac.model.ClimateUnit unit = registry.climateUnitAt(key);
+        ClimateUnit unit = registry.climateUnitAt(key);
         if (unit != null) return Optional.of(ApiViews.climateUnit(unit, air()));
-        com.github.blade.hvac.model.EquipmentUnit equipment = registry.equipmentAt(key);
+        EquipmentUnit equipment = registry.equipmentAt(key);
         if (equipment != null) return Optional.of(ApiViews.equipment(equipment));
-        com.github.blade.hvac.model.SettingsPanel panel = registry.settingsPanelAt(key);
+        SettingsPanel panel = registry.settingsPanelAt(key);
         if (panel != null && panel.system() != null) {
             Thermostat head = registry.thermostatFor(panel.system());
             if (head != null) return Optional.of(view(head));

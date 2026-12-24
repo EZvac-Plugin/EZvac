@@ -4,6 +4,7 @@ import com.github.blade.hvac.HvacPlugin;
 import com.github.blade.hvac.config.AirQualitySettings;
 import com.github.blade.hvac.config.HvacSettings;
 import com.github.blade.hvac.config.TemperatureUnit;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.model.*;
 import com.github.blade.hvac.simulation.AirQualityIndex;
 import com.github.blade.hvac.simulation.AirQualityModel;
@@ -18,6 +19,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.block.Sign;
@@ -25,6 +27,7 @@ import org.bukkit.block.sign.Side;
 import org.bukkit.block.sign.SignSide;
 
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 
 /**
@@ -165,9 +168,9 @@ public final class DisplayService {
         render(hub.position(), fingerprint, force, () -> {
             // Up to six sensors fit on a screen at once; with more it pages.
             boolean all = hub.sensors().size() <= ScreenText.ROWS;
-            ScreenText screen = ScreenText.titled(hub.label(), all ? "" : com.github.blade.hvac.lang.Lang.text("screen.page", com.github.blade.hvac.lang.Lang.arg("page", pageText.trim())));
-            if (hub.sensors().isEmpty()) return screen.line(com.github.blade.hvac.lang.Lang.text("screen.no-sensors-1"), NamedTextColor.GRAY)
-                    .line(com.github.blade.hvac.lang.Lang.text("screen.link-with"), NamedTextColor.GRAY).line(com.github.blade.hvac.lang.Lang.text("screen.sensor-tool"), NamedTextColor.GRAY);
+            ScreenText screen = ScreenText.titled(hub.label(), all ? "" : Lang.text("screen.page", Lang.arg("page", pageText.trim())));
+            if (hub.sensors().isEmpty()) return screen.line(Lang.text("screen.no-sensors-1"), NamedTextColor.GRAY)
+                    .line(Lang.text("screen.link-with"), NamedTextColor.GRAY).line(Lang.text("screen.sensor-tool"), NamedTextColor.GRAY);
             for (BlockKey key : all ? hub.sensors() : hub.sensorsOnPage()) {
                 Sensor sensor = registry.sensorAt(key);
                 if (sensor != null) screen.line(read(sensor).line(ScreenText.WIDTH), NamedTextColor.WHITE);
@@ -230,7 +233,7 @@ public final class DisplayService {
                 if (!state.equals("Measuring")) screen.tone(state.equals("Damaged") ? ScreenText.Tone.ALERT
                         : ScreenText.Tone.OFF);
                 screen.line(word(state), state.equals("Damaged") ? NamedTextColor.GOLD : NamedTextColor.GRAY);
-                if (state.equals("Damaged")) screen.line(com.github.blade.hvac.lang.Lang.text("screen.rebuild-tower-sign"), NamedTextColor.GRAY);
+                if (state.equals("Damaged")) screen.line(Lang.text("screen.rebuild-tower-sign"), NamedTextColor.GRAY);
                 return screen;
             }
             screen.tone(tone(today.sky())).big(StationText.temperature(nowF, units))
@@ -285,9 +288,9 @@ public final class DisplayService {
      * as players read it (BETA 1.1); a word with no translation stays as it is.
      */
     public static String word(String english) {
-        String key = com.github.blade.hvac.lang.Lang.key("screen.word", english.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-")
+        String key = Lang.key("screen.word", english.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("^-|-$", ""));
-        return com.github.blade.hvac.lang.Lang.has(key) ? com.github.blade.hvac.lang.Lang.text(key) : english;
+        return Lang.has(key) ? Lang.text(key) : english;
     }
 
     /** What a weather sensor shows when something above it keeps the rain off. */
@@ -377,10 +380,10 @@ public final class DisplayService {
         List<EtaEstimator.UnitSnapshot> snapshots = running.stream()
                 .map(unit -> new EtaEstimator.UnitSnapshot(unit.type(), unit.motorRpm(), unit.tier())).toList();
         OptionalLong eta = estimateEta(thermostat, snapshots, force);
-        String footer = !thermostat.enabled() ? com.github.blade.hvac.lang.Lang.text("screen.system-off")
+        String footer = !thermostat.enabled() ? Lang.text("screen.system-off")
                 : waiting != null ? word(UNITS_OFF)
-                : thermostat.mode() == OperatingMode.IDLE ? com.github.blade.hvac.lang.Lang.text("screen.ready")
-                : com.github.blade.hvac.lang.Lang.text("screen.eta", com.github.blade.hvac.lang.Lang.arg("eta", eta.isPresent() ? formatEta(eta) : "--"));
+                : thermostat.mode() == OperatingMode.IDLE ? Lang.text("screen.ready")
+                : Lang.text("screen.eta", Lang.arg("eta", eta.isPresent() ? formatEta(eta) : "--"));
         // Since 3.0 the last line counts the units at work where the group's name used to be.
         List<EquipmentUnit> units = registry.equipmentFor(thermostat.system());
         long working = units.stream().filter(EquipmentUnit::running).count();
@@ -392,31 +395,31 @@ public final class DisplayService {
         String fingerprint = String.format(Locale.US, "%.1f|%.1f|%s|%d|%s|%s|%s",
                 thermostat.roomF(), thermostat.targetF(), mode, percent, linked, thermostat.id(), attention);
         render(thermostat.position(), fingerprint, force, () -> {
-            ScreenText screen = ScreenText.titled(thermostat.id(), thermostat.pool() ? com.github.blade.hvac.lang.Lang.text("screen.pool") : "")
+            ScreenText screen = ScreenText.titled(thermostat.id(), thermostat.pool() ? Lang.text("screen.pool") : "")
                     .big(degrees(thermostat.roomF())).attention(attention.size());
             String target = degrees(thermostat.targetF());
             if (!thermostat.enabled())
-                screen.tone(ScreenText.Tone.OFF).line(com.github.blade.hvac.lang.Lang.text("screen.off-set", com.github.blade.hvac.lang.Lang.arg("target", target)), NamedTextColor.GRAY);
+                screen.tone(ScreenText.Tone.OFF).line(Lang.text("screen.off-set", Lang.arg("target", target)), NamedTextColor.GRAY);
             else if (!blocked.isEmpty())
-                screen.tone(ScreenText.Tone.OFF).line(com.github.blade.hvac.lang.Lang.text("screen.mini-set", com.github.blade.hvac.lang.Lang.arg("value", target)), NamedTextColor.GRAY)
+                screen.tone(ScreenText.Tone.OFF).line(Lang.text("screen.mini-set", Lang.arg("value", target)), NamedTextColor.GRAY)
                         .line(blocked, NamedTextColor.RED);
             else if (waiting != null)
                 screen.tone(ScreenText.Tone.OFF).line(waitingLine(waiting, target),
                         waiting == OperatingMode.HEATING ? NamedTextColor.GOLD : NamedTextColor.AQUA)
                         .line(word(UNITS_OFF), NamedTextColor.RED);
             else switch (thermostat.mode()) {
-                case COOLING -> screen.tone(ScreenText.Tone.COOLING).line(com.github.blade.hvac.lang.Lang.text("screen.cooling-to", com.github.blade.hvac.lang.Lang.arg("target", target)), NamedTextColor.AQUA)
+                case COOLING -> screen.tone(ScreenText.Tone.COOLING).line(Lang.text("screen.cooling-to", Lang.arg("target", target)), NamedTextColor.AQUA)
                         .line(ScreenText.bar(load, 10, NamedTextColor.AQUA));
-                case HEATING -> screen.tone(ScreenText.Tone.HEATING).line(com.github.blade.hvac.lang.Lang.text("screen.heating-to", com.github.blade.hvac.lang.Lang.arg("target", target)), NamedTextColor.GOLD)
+                case HEATING -> screen.tone(ScreenText.Tone.HEATING).line(Lang.text("screen.heating-to", Lang.arg("target", target)), NamedTextColor.GOLD)
                         .line(ScreenText.bar(load, 10, NamedTextColor.GOLD));
-                case IDLE -> screen.tone(ScreenText.Tone.HOLDING).line(com.github.blade.hvac.lang.Lang.text("screen.holding-at", com.github.blade.hvac.lang.Lang.arg("target", target)), NamedTextColor.GREEN);
+                case IDLE -> screen.tone(ScreenText.Tone.HOLDING).line(Lang.text("screen.holding-at", Lang.arg("target", target)), NamedTextColor.GREEN);
             }
             String humidity = thermostat.hasRoomDewPoint() ? Math.round(Psychrometrics.relativeHumidity(
                     thermostat.roomF(), thermostat.roomDewPointF())) + "% RH" : "";
             String status = thermostat.enabled() && thermostat.mode() != OperatingMode.IDLE
-                    ? com.github.blade.hvac.lang.Lang.text("screen.eta", com.github.blade.hvac.lang.Lang.arg("eta", formatEta(eta))) : "";
+                    ? Lang.text("screen.eta", Lang.arg("eta", formatEta(eta))) : "";
             screen.line(String.join(" · ", nonEmpty(status, humidity)), NamedTextColor.GRAY);
-            screen.line(String.join(" · ", nonEmpty(com.github.blade.hvac.lang.Lang.text("screen.out-word", com.github.blade.hvac.lang.Lang.arg("value", degrees(thermostat.lastOutdoorF()))),
+            screen.line(String.join(" · ", nonEmpty(Lang.text("screen.out-word", Lang.arg("value", degrees(thermostat.lastOutdoorF()))),
                     season(thermostat.position().worldId()))), NamedTextColor.GRAY);
             return screen;
         });
@@ -473,9 +476,9 @@ public final class DisplayService {
         String outside = thermometer.reads() == Thermometer.Reads.TEMPERATURE ? ""
                 : percent(outdoor.climateAt(location).humidity());
         boolean airOn = airSettings().enabled();
-        String airLine = airOn ? AirText.signLine(reading.air()) : com.github.blade.hvac.lang.Lang.text("screen.air-quality-off");
+        String airLine = airOn ? AirText.signLine(reading.air()) : Lang.text("screen.air-quality-off");
         String pollen = airOn && reading.air().known()
-                ? com.github.blade.hvac.lang.Lang.text("screen.pollen", com.github.blade.hvac.lang.Lang.arg("level", AirText.pollenName(reading.air(), airSettings()))) : "";
+                ? Lang.text("screen.pollen", Lang.arg("level", AirText.pollenName(reading.air(), airSettings()))) : "";
         if (newLook()) {
             AirQualityModel.Air air = reading.air();
             boolean known = airOn && air.known();
@@ -500,24 +503,24 @@ public final class DisplayService {
                     season(thermometer.position().worldId())));
             switch (thermometer.reads()) {
                 case TEMPERATURE -> screen.big(degrees(reading.localF()))
-                        .line(com.github.blade.hvac.lang.Lang.text("screen.feels-word", com.github.blade.hvac.lang.Lang.arg("value", degrees(reading.feelsLikeF()))), NamedTextColor.YELLOW)
-                        .line(com.github.blade.hvac.lang.Lang.text("screen.out-word", com.github.blade.hvac.lang.Lang.arg("value", degrees(reading.outdoorF()))), NamedTextColor.GRAY);
-                case HUMIDITY -> screen.big(inside).line(com.github.blade.hvac.lang.Lang.text("screen.humidity-word"), NamedTextColor.WHITE)
-                        .line(com.github.blade.hvac.lang.Lang.text("screen.out-word", com.github.blade.hvac.lang.Lang.arg("value", outside)), NamedTextColor.GRAY);
+                        .line(Lang.text("screen.feels-word", Lang.arg("value", degrees(reading.feelsLikeF()))), NamedTextColor.YELLOW)
+                        .line(Lang.text("screen.out-word", Lang.arg("value", degrees(reading.outdoorF()))), NamedTextColor.GRAY);
+                case HUMIDITY -> screen.big(inside).line(Lang.text("screen.humidity-word"), NamedTextColor.WHITE)
+                        .line(Lang.text("screen.out-word", Lang.arg("value", outside)), NamedTextColor.GRAY);
                 case BOTH -> screen.big(degrees(reading.localF()))
-                        .line(com.github.blade.hvac.lang.Lang.text("screen.humidity-value", com.github.blade.hvac.lang.Lang.arg("value", inside)), NamedTextColor.WHITE)
-                        .line(com.github.blade.hvac.lang.Lang.text("screen.feels-word", com.github.blade.hvac.lang.Lang.arg("value", degrees(reading.feelsLikeF()))), NamedTextColor.YELLOW)
-                        .line(com.github.blade.hvac.lang.Lang.text("screen.out-word", com.github.blade.hvac.lang.Lang.arg("value", degrees(reading.outdoorF()) + " · " + outside)), NamedTextColor.GRAY);
+                        .line(Lang.text("screen.humidity-value", Lang.arg("value", inside)), NamedTextColor.WHITE)
+                        .line(Lang.text("screen.feels-word", Lang.arg("value", degrees(reading.feelsLikeF()))), NamedTextColor.YELLOW)
+                        .line(Lang.text("screen.out-word", Lang.arg("value", degrees(reading.outdoorF()) + " · " + outside)), NamedTextColor.GRAY);
                 case AIR -> {
                     if (!airOn || !reading.air().known()) {
-                        screen.big("--").line(airOn ? "AQI" : com.github.blade.hvac.lang.Lang.text("screen.air-quality-off"), NamedTextColor.GRAY);
+                        screen.big("--").line(airOn ? "AQI" : Lang.text("screen.air-quality-off"), NamedTextColor.GRAY);
                     } else {
                         AirQualityModel.Air air = reading.air();
                         AirQualityIndex.Band band = AirText.band(air);
                         screen.tone(tone(band)).big(AirText.aqiNumber(air))
-                                .line(com.github.blade.hvac.lang.Lang.text("screen.aqi-band", com.github.blade.hvac.lang.Lang.arg("band", band.displayName())), AirText.color(band));
+                                .line(Lang.text("screen.aqi-band", Lang.arg("band", band.displayName())), AirText.color(band));
                         if (band != AirQualityIndex.Band.GOOD)
-                            screen.line(com.github.blade.hvac.lang.Lang.text("screen.mostly-word", com.github.blade.hvac.lang.Lang.arg("cause", AirQualityIndex.dominant(air).cause().toLowerCase(Locale.ROOT))),
+                            screen.line(Lang.text("screen.mostly-word", Lang.arg("cause", AirQualityIndex.dominant(air).cause().toLowerCase(Locale.ROOT))),
                                     NamedTextColor.WHITE);
                         screen.line(pollen, NamedTextColor.YELLOW);
                     }
@@ -563,9 +566,9 @@ public final class DisplayService {
         render(monitor.position(), fingerprint.toString(), force, () -> {
             ScreenText screen = ScreenText.titled(monitor.label(),
                     monitor.system() == null ? "" : SystemNames.label(registry, monitor.system()));
-            if (monitor.system() == null) return screen.line(com.github.blade.hvac.lang.Lang.text("screen.unlinked-1"), NamedTextColor.GRAY)
-                    .line(com.github.blade.hvac.lang.Lang.text("screen.link-with"), NamedTextColor.GRAY).line(com.github.blade.hvac.lang.Lang.text("screen.link-tool"), NamedTextColor.GRAY);
-            if (rows.isEmpty()) return screen.line(com.github.blade.hvac.lang.Lang.text("screen.no-equipment"), NamedTextColor.RED);
+            if (monitor.system() == null) return screen.line(Lang.text("screen.unlinked-1"), NamedTextColor.GRAY)
+                    .line(Lang.text("screen.link-with"), NamedTextColor.GRAY).line(Lang.text("screen.link-tool"), NamedTextColor.GRAY);
+            if (rows.isEmpty()) return screen.line(Lang.text("screen.no-equipment"), NamedTextColor.RED);
             // A screen holds six rows; with more it pages.
             if (rows.stream().anyMatch(row -> row.running() > 0)) screen.tone(ScreenText.Tone.RUNNING);
             for (RpmMonitor.Row row : rows.size() <= ScreenText.ROWS ? rows : shown)
@@ -588,7 +591,7 @@ public final class DisplayService {
         String tier = " T" + row.tier().number();
         String count = row.units() > 1 ? " ×" + row.units() : "";
         // Every kind's motor speed, a furnace's blower and a boiler's pump too: they ramp and modulate as well.
-        String state = row.running() == 0 ? com.github.blade.hvac.lang.Lang.text("screen.off") : String.format(Locale.US, "%,.0f", row.rpm());
+        String state = row.running() == 0 ? Lang.text("screen.off") : String.format(Locale.US, "%,.0f", row.rpm());
         String compact = row.running() == 0 || row.rpm() < 1_000 ? state
                 : String.format(Locale.US, "%.1fk", row.rpm() / 1000.0);
         String name = compactName(row.type());
@@ -607,21 +610,21 @@ public final class DisplayService {
     /** The shortest names, for a row that needs every pixel. */
     private static String compactName(EquipmentType type) {
         return switch (type) {
-            case HEAT_PUMP -> com.github.blade.hvac.lang.Lang.text("screen.hp");
-            case AIR_CONDITIONER -> com.github.blade.hvac.lang.Lang.text("screen.ac");
-            case FURNACE -> com.github.blade.hvac.lang.Lang.text("screen.furn");
-            case BOILER -> com.github.blade.hvac.lang.Lang.text("screen.boil");
-            case POOL_HEAT_PUMP -> com.github.blade.hvac.lang.Lang.text("screen.php");
+            case HEAT_PUMP -> Lang.text("screen.hp");
+            case AIR_CONDITIONER -> Lang.text("screen.ac");
+            case FURNACE -> Lang.text("screen.furn");
+            case BOILER -> Lang.text("screen.boil");
+            case POOL_HEAT_PUMP -> Lang.text("screen.php");
         };
     }
 
     private static String shortName(EquipmentType type) {
         return switch (type) {
-            case HEAT_PUMP -> com.github.blade.hvac.lang.Lang.text("screen.hp");
-            case AIR_CONDITIONER -> com.github.blade.hvac.lang.Lang.text("screen.ac");
-            case FURNACE -> com.github.blade.hvac.lang.Lang.text("screen.furnace");
-            case BOILER -> com.github.blade.hvac.lang.Lang.text("screen.boiler");
-            case POOL_HEAT_PUMP -> com.github.blade.hvac.lang.Lang.text("screen.pool-hp");
+            case HEAT_PUMP -> Lang.text("screen.hp");
+            case AIR_CONDITIONER -> Lang.text("screen.ac");
+            case FURNACE -> Lang.text("screen.furnace");
+            case BOILER -> Lang.text("screen.boiler");
+            case POOL_HEAT_PUMP -> Lang.text("screen.pool-hp");
         };
     }
 
@@ -631,9 +634,9 @@ public final class DisplayService {
                     panel.system() == null ? "" : SystemNames.label(registry, panel.system()), panel.profile().name()));
             return;
         }
-        String system = panel.system() == null ? com.github.blade.hvac.lang.Lang.text("screen.not-linked-title") : com.github.blade.hvac.lang.Lang.text("screen.system", com.github.blade.hvac.lang.Lang.arg("system", SystemNames.label(registry, panel.system())));
+        String system = panel.system() == null ? Lang.text("screen.not-linked-title") : Lang.text("screen.system", Lang.arg("system", SystemNames.label(registry, panel.system())));
         String fingerprint = panel.label() + "|" + system + "|" + panel.profile();
-        render(panel.position(), fingerprint, force, () -> ScreenText.titled(panel.label(), panel.system() == null ? com.github.blade.hvac.lang.Lang.text("screen.not-linked-title")
+        render(panel.position(), fingerprint, force, () -> ScreenText.titled(panel.label(), panel.system() == null ? Lang.text("screen.not-linked-title")
                         : SystemNames.label(registry, panel.system()))
                 .tone(switch (panel.profile()) {
                     case ECO -> ScreenText.Tone.HOLDING.withGlyph("");
@@ -641,8 +644,8 @@ public final class DisplayService {
                     case TURBO -> ScreenText.Tone.HEATING.withGlyph("");
                 })
                 .big(panel.profile().name())
-                .line(com.github.blade.hvac.lang.Lang.text("screen.click-next"), NamedTextColor.GRAY)
-                .line(com.github.blade.hvac.lang.Lang.text("screen.sneak-back"), NamedTextColor.GRAY));
+                .line(Lang.text("screen.click-next"), NamedTextColor.GRAY)
+                .line(Lang.text("screen.sneak-back"), NamedTextColor.GRAY));
     }
 
     /**
@@ -651,8 +654,8 @@ public final class DisplayService {
      * does; units switched off server-wide say {@link #UNITS_OFF} instead.
      */
     static String blockedLine(java.util.Set<Attention> attention, boolean pool) {
-        if (attention.contains(Attention.NO_UNITS)) return com.github.blade.hvac.lang.Lang.text("screen.needs-unit");
-        if (attention.contains(Attention.NO_VENTS)) return com.github.blade.hvac.lang.Lang.text(pool ? "screen.needs-water-vent" : "screen.needs-vent");
+        if (attention.contains(Attention.NO_UNITS)) return Lang.text("screen.needs-unit");
+        if (attention.contains(Attention.NO_VENTS)) return Lang.text(pool ? "screen.needs-water-vent" : "screen.needs-vent");
         return "";
     }
 
@@ -665,7 +668,7 @@ public final class DisplayService {
      * line that wraps pushes the body up over the big reading.
      */
     static String waitingLine(OperatingMode waiting, String target) {
-        return com.github.blade.hvac.lang.Lang.text(waiting == OperatingMode.HEATING ? "screen.heat-to" : "screen.cool-to", com.github.blade.hvac.lang.Lang.arg("target", target));
+        return Lang.text(waiting == OperatingMode.HEATING ? "screen.heat-to" : "screen.cool-to", Lang.arg("target", target));
     }
 
     /** A unit whose kind is switched off in /hvac quicksettings (BETA 1.0). */
@@ -691,11 +694,11 @@ public final class DisplayService {
         ClimateUnit.State state = unit.state();
         // Running in air it can't dry: say so rather than look like it works.
         boolean tooCold = state == ClimateUnit.State.RUNNING && unit instanceof Dehumidifier dry && dry.tooCold();
-        String stateText = tooCold ? com.github.blade.hvac.lang.Lang.text("screen.air-too-cold") : switch (state) {
-            case OFF -> unit.offServerWide() ? word(OFF_SERVER_WIDE) : com.github.blade.hvac.lang.Lang.text("screen.off-caps");
-            case IDLE -> com.github.blade.hvac.lang.Lang.text("screen.idle");
-            case RUNNING -> com.github.blade.hvac.lang.Lang.text("screen.running");
-            case EMPTYING -> com.github.blade.hvac.lang.Lang.text("screen.emptying");
+        String stateText = tooCold ? Lang.text("screen.air-too-cold") : switch (state) {
+            case OFF -> unit.offServerWide() ? word(OFF_SERVER_WIDE) : Lang.text("screen.off-caps");
+            case IDLE -> Lang.text("screen.idle");
+            case RUNNING -> Lang.text("screen.running");
+            case EMPTYING -> Lang.text("screen.emptying");
             case NO_FILTER, FILTER_SPENT -> state.name();
         };
         NamedTextColor stateColor = tooCold ? NamedTextColor.GOLD : switch (state) {
@@ -706,16 +709,16 @@ public final class DisplayService {
             case NO_FILTER, FILTER_SPENT -> NamedTextColor.GOLD;
         };
         String footer = unit instanceof Dehumidifier dehumidifier
-                ? com.github.blade.hvac.lang.Lang.text("screen.tank-percent", com.github.blade.hvac.lang.Lang.arg("percent", Math.round(dehumidifier.tank() * 100))) : unit.kind().displayName();
+                ? Lang.text("screen.tank-percent", Lang.arg("percent", Math.round(dehumidifier.tank() * 100))) : unit.kind().displayName();
         String fingerprint = unit.label() + "|" + reading + "|" + stateText + "|" + footer;
         render(unit.position(), fingerprint, force, () -> {
             ScreenText screen = ScreenText.titled(unit.label(), unit.kind().displayName())
                     .tone(tooCold ? ScreenText.Tone.ALERT : tone(state))
                     .big(Double.isFinite(humidity) ? Math.round(humidity) + "%" : "--%")
-                    .line(com.github.blade.hvac.lang.Lang.text("screen.target", com.github.blade.hvac.lang.Lang.arg("value", unit.setpoint() + "%")), NamedTextColor.WHITE)
+                    .line(Lang.text("screen.target", Lang.arg("value", unit.setpoint() + "%")), NamedTextColor.WHITE)
                     .line(stateText, stateColor);
             if (unit instanceof Dehumidifier dehumidifier)
-                screen.line(Component.text(com.github.blade.hvac.lang.Lang.text("screen.tank-word") + " ", NamedTextColor.GRAY)
+                screen.line(Component.text(Lang.text("screen.tank-word") + " ", NamedTextColor.GRAY)
                         .append(ScreenText.bar(dehumidifier.tank(), 8, NamedTextColor.AQUA)));
             return screen;
         });
@@ -747,16 +750,16 @@ public final class DisplayService {
         if (refrigerator instanceof FridgeFreezer both) {
             big = applianceColumn(applianceDegrees(both.fridgeInsideF(), false), true)
                     + applianceColumn(applianceDegrees(both.insideF(), false), true);
-            compartments = applianceColumn(com.github.blade.hvac.lang.Lang.text("screen.fridge"), false) + applianceColumn(com.github.blade.hvac.lang.Lang.text("screen.freezer"), false);
-            setpoints = applianceColumn(com.github.blade.hvac.lang.Lang.text("screen.set", com.github.blade.hvac.lang.Lang.arg("value", applianceDegrees(both.fridgeSetpoint(), true))), false)
-                    + applianceColumn(com.github.blade.hvac.lang.Lang.text("screen.set", com.github.blade.hvac.lang.Lang.arg("value", applianceDegrees(both.setpoint(), true))), false);
+            compartments = applianceColumn(Lang.text("screen.fridge"), false) + applianceColumn(Lang.text("screen.freezer"), false);
+            setpoints = applianceColumn(Lang.text("screen.set", Lang.arg("value", applianceDegrees(both.fridgeSetpoint(), true))), false)
+                    + applianceColumn(Lang.text("screen.set", Lang.arg("value", applianceDegrees(both.setpoint(), true))), false);
         } else {
             big = applianceDegrees(refrigerator.insideF(), true);
-            compartments = refrigerator instanceof Freezer ? com.github.blade.hvac.lang.Lang.text("screen.deep-freezer")
-                    : refrigerator instanceof MiniFridge ? com.github.blade.hvac.lang.Lang.text("screen.mini-fridge") : com.github.blade.hvac.lang.Lang.text("screen.fridge");
-            setpoints = com.github.blade.hvac.lang.Lang.text("screen.set", com.github.blade.hvac.lang.Lang.arg("value", applianceDegrees(refrigerator.setpoint(), true)));
+            compartments = refrigerator instanceof Freezer ? Lang.text("screen.deep-freezer")
+                    : refrigerator instanceof MiniFridge ? Lang.text("screen.mini-fridge") : Lang.text("screen.fridge");
+            setpoints = Lang.text("screen.set", Lang.arg("value", applianceDegrees(refrigerator.setpoint(), true)));
         }
-        String chiller = refrigerator instanceof MiniFridge mini ? com.github.blade.hvac.lang.Lang.text("screen.chiller-word", com.github.blade.hvac.lang.Lang.arg("value", applianceDegrees(mini.chillerF(), true))) : "";
+        String chiller = refrigerator instanceof MiniFridge mini ? Lang.text("screen.chiller-word", Lang.arg("value", applianceDegrees(mini.chillerF(), true))) : "";
         String fingerprint = refrigerator.label() + "|" + big + "|" + setpoints + "|" + activity + "|"
                 + (showsFrost ? Math.round(frost * 20) : -1) + "|" + chiller;
         boolean twoColumns = refrigerator instanceof FridgeFreezer;
@@ -777,7 +780,7 @@ public final class DisplayService {
             }
             if (!chiller.isEmpty()) screen.line(chiller, NamedTextColor.AQUA);
             screen.line(word(activity), color);
-            if (showsFrost) screen.line(Component.text(com.github.blade.hvac.lang.Lang.text("screen.frost-word") + " ", NamedTextColor.GRAY)
+            if (showsFrost) screen.line(Component.text(Lang.text("screen.frost-word") + " ", NamedTextColor.GRAY)
                     .append(Component.text(ScreenText.bar(frost, 10), NamedTextColor.AQUA)));
             return screen;
         });
@@ -812,11 +815,11 @@ public final class DisplayService {
         if (newLook()) {
             ClimateUnit.State state = purifier.state();
             String stateText = switch (state) {
-                case OFF -> com.github.blade.hvac.lang.Lang.text(purifier.offServerWide() ? "screen.off-server-wide" : "screen.off");
-                case IDLE -> com.github.blade.hvac.lang.Lang.text("screen.idle-lower");
+                case OFF -> Lang.text(purifier.offServerWide() ? "screen.off-server-wide" : "screen.off");
+                case IDLE -> Lang.text("screen.idle-lower");
                 case RUNNING -> purifier.modeText().toLowerCase(Locale.ROOT);
-                case NO_FILTER -> com.github.blade.hvac.lang.Lang.text("screen.no-filter");
-                case FILTER_SPENT, EMPTYING -> com.github.blade.hvac.lang.Lang.text("screen.filter-spent");
+                case NO_FILTER -> Lang.text("screen.no-filter");
+                case FILTER_SPENT, EMPTYING -> Lang.text("screen.filter-spent");
             };
             int tone = switch (state) {
                 case OFF -> Panels.OFF;
@@ -833,11 +836,11 @@ public final class DisplayService {
         String reading = AirText.signLine(air);
         ClimateUnit.State state = purifier.state();
         String stateText = switch (state) {
-            case OFF -> purifier.offServerWide() ? word(OFF_SERVER_WIDE) : com.github.blade.hvac.lang.Lang.text("screen.off-caps");
+            case OFF -> purifier.offServerWide() ? word(OFF_SERVER_WIDE) : Lang.text("screen.off-caps");
             case IDLE -> purifier.mode().displayName();
             case RUNNING -> purifier.modeText();
-            case NO_FILTER -> com.github.blade.hvac.lang.Lang.text("screen.no-filter-capital");
-            case FILTER_SPENT, EMPTYING -> com.github.blade.hvac.lang.Lang.text("screen.filter-spent-capital");
+            case NO_FILTER -> Lang.text("screen.no-filter-capital");
+            case FILTER_SPENT, EMPTYING -> Lang.text("screen.filter-spent-capital");
         };
         NamedTextColor stateColor = switch (state) {
             case OFF -> NamedTextColor.RED;
@@ -845,9 +848,9 @@ public final class DisplayService {
             case RUNNING -> NamedTextColor.GREEN;
             case NO_FILTER, FILTER_SPENT, EMPTYING -> NamedTextColor.GOLD;
         };
-        String footer = purifier.installed() == AirPurifier.Filter.MISSING ? com.github.blade.hvac.lang.Lang.text("screen.place-coral")
-                : com.github.blade.hvac.lang.Lang.text("screen.filter-percent", com.github.blade.hvac.lang.Lang.arg("percent", Math.round(purifier.filter() * 100)));
-        String pollen = air.known() ? com.github.blade.hvac.lang.Lang.text("screen.pollen", com.github.blade.hvac.lang.Lang.arg("level", AirText.pollenName(air, airSettings()))) : "";
+        String footer = purifier.installed() == AirPurifier.Filter.MISSING ? Lang.text("screen.place-coral")
+                : Lang.text("screen.filter-percent", Lang.arg("percent", Math.round(purifier.filter() * 100)));
+        String pollen = air.known() ? Lang.text("screen.pollen", Lang.arg("level", AirText.pollenName(air, airSettings()))) : "";
         String fingerprint = purifier.label() + "|" + reading + "|" + stateText + "|" + footer + "|" + pollen;
         render(purifier.position(), fingerprint, force, () -> {
             ScreenText.Tone tone = switch (state) {
@@ -857,10 +860,10 @@ public final class DisplayService {
             };
             ScreenText screen = ScreenText.titled(purifier.label(), purifier.kind().displayName()).tone(tone)
                     .big(air.known() ? AirText.aqiNumber(air) : "--")
-                    .line(air.known() ? com.github.blade.hvac.lang.Lang.text("screen.aqi-band", com.github.blade.hvac.lang.Lang.arg("band", AirText.band(air).displayName())) : "AQI", AirText.color(air))
+                    .line(air.known() ? Lang.text("screen.aqi-band", Lang.arg("band", AirText.band(air).displayName())) : "AQI", AirText.color(air))
                     .line(stateText, stateColor);
             if (purifier.installed() != AirPurifier.Filter.MISSING)
-                screen.line(Component.text(com.github.blade.hvac.lang.Lang.text("screen.filter-word") + " ", NamedTextColor.GRAY)
+                screen.line(Component.text(Lang.text("screen.filter-word") + " ", NamedTextColor.GRAY)
                         .append(ScreenText.bar(purifier.filter(), 8, NamedTextColor.AQUA)));
             if (!pollen.isEmpty()) screen.line(pollen, NamedTextColor.YELLOW);
             return screen;
@@ -873,10 +876,10 @@ public final class DisplayService {
 
     /** A mini thermostat's panel on its wall button (BETA 1.0 Pilot 2). */
     private void renderMini(BlockKey position, String fingerprint, boolean force,
-                            java.util.function.Supplier<MiniScreen> screen) {
+                            Supplier<MiniScreen> screen) {
         if (!position.isChunkLoaded()) return;
         var block = position.location() == null ? null : position.location().getBlock();
-        if (block == null || !org.bukkit.Tag.BUTTONS.isTagged(block.getType())) {
+        if (block == null || !Tag.BUTTONS.isTagged(block.getType())) {
             screens.remove(position);
             return;
         }
@@ -917,11 +920,11 @@ public final class DisplayService {
      * sign snapshots its whole block entity, once EZvac's largest single cost.
      */
     private void render(BlockKey position, String fingerprint, boolean force,
-                        java.util.function.Supplier<ScreenText> screen) {
+                        Supplier<ScreenText> screen) {
         if (!position.isChunkLoaded()) return;
         var location = position.location();
         var block = location == null ? null : location.getBlock();
-        if (block == null || !org.bukkit.Tag.ALL_SIGNS.isTagged(block.getType())) {
+        if (block == null || !Tag.ALL_SIGNS.isTagged(block.getType())) {
             screens.remove(position);
             return;
         }
@@ -1012,11 +1015,11 @@ public final class DisplayService {
     private void refreshHumidityPanel(ClimateUnit unit, boolean force) {
         ClimateUnit.State state = unit.state();
         boolean tooCold = state == ClimateUnit.State.RUNNING && unit instanceof Dehumidifier dry && dry.tooCold();
-        String stateText = tooCold ? com.github.blade.hvac.lang.Lang.text("screen.air-too-cold-lower") : switch (state) {
-            case OFF -> com.github.blade.hvac.lang.Lang.text(unit.offServerWide() ? "screen.off-server-wide" : "screen.off");
-            case IDLE -> com.github.blade.hvac.lang.Lang.text("screen.idle-lower");
-            case RUNNING -> com.github.blade.hvac.lang.Lang.text(unit instanceof Dehumidifier ? "screen.drying" : "screen.misting");
-            case EMPTYING -> com.github.blade.hvac.lang.Lang.text("screen.emptying-lower");
+        String stateText = tooCold ? Lang.text("screen.air-too-cold-lower") : switch (state) {
+            case OFF -> Lang.text(unit.offServerWide() ? "screen.off-server-wide" : "screen.off");
+            case IDLE -> Lang.text("screen.idle-lower");
+            case RUNNING -> Lang.text(unit instanceof Dehumidifier ? "screen.drying" : "screen.misting");
+            case EMPTYING -> Lang.text("screen.emptying-lower");
             case NO_FILTER, FILTER_SPENT -> state.name().toLowerCase(Locale.ROOT);
         };
         int tone = tooCold ? Panels.ALERT : switch (state) {
@@ -1046,7 +1049,7 @@ public final class DisplayService {
         if (!position.isChunkLoaded() || !showHere(position)) return;
         var location = position.location();
         var block = location == null ? null : location.getBlock();
-        if (block == null || !(mini ? org.bukkit.Tag.BUTTONS : org.bukkit.Tag.ALL_SIGNS).isTagged(block.getType())) {
+        if (block == null || !(mini ? Tag.BUTTONS : Tag.ALL_SIGNS).isTagged(block.getType())) {
             screens.remove(position);
             return;
         }
@@ -1101,7 +1104,7 @@ public final class DisplayService {
     private static String formatEta(OptionalLong eta) {
         if (eta.isEmpty()) return "--";
         long seconds = Math.max(0L, (eta.getAsLong() + 19L) / 20L);
-        if (seconds == 0L) return com.github.blade.hvac.lang.Lang.text("screen.eta-now");
+        if (seconds == 0L) return Lang.text("screen.eta-now");
         long minutes = seconds / 60L;
         if (minutes >= 100L) return "99m+";
         return String.format(Locale.US, "%d:%02d", minutes, seconds % 60L);

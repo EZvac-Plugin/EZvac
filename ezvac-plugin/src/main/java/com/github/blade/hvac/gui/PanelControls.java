@@ -11,6 +11,7 @@ import com.github.blade.hvac.integration.api.DeviceControls;
 import com.github.blade.hvac.model.BlockKey;
 import com.github.blade.hvac.model.ClimateUnit;
 import com.github.blade.hvac.model.Dehumidifier;
+import com.github.blade.hvac.model.FridgeFreezer;
 import com.github.blade.hvac.model.Refrigerator;
 import com.github.blade.hvac.model.RpmMonitor;
 import com.github.blade.hvac.model.SensorHub;
@@ -145,7 +146,7 @@ public final class PanelControls implements Listener {
         }
         return switch (action) {
             case "defrost" -> changed(controls.startDefrost(position, source));
-            case "fridge-up", "fridge-down" -> unit instanceof com.github.blade.hvac.model.FridgeFreezer both
+            case "fridge-up", "fridge-down" -> unit instanceof FridgeFreezer both
                     && changed(controls.setFridgeSetpoint(position,
                     both.fridgeSetpoint() + (action.equals("fridge-up") ? 1 : -1), source));
             case "up", "down" -> {

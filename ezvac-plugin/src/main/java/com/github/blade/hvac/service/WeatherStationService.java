@@ -1,8 +1,10 @@
 package com.github.blade.hvac.service;
 
+import com.github.blade.hvac.api.WeatherPlan;
 import com.github.blade.hvac.config.ClimateSettings;
 import com.github.blade.hvac.config.ServerSwitches;
 import com.github.blade.hvac.config.WeatherStationSettings;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.model.BlockKey;
 import com.github.blade.hvac.model.DeviceKind;
 import com.github.blade.hvac.model.StationShape;
@@ -12,6 +14,7 @@ import com.github.blade.hvac.simulation.AirQualityModel;
 import com.github.blade.hvac.simulation.BiomeBlend;
 import com.github.blade.hvac.simulation.Forecast;
 import com.github.blade.hvac.simulation.OutdoorAir;
+import com.github.blade.hvac.simulation.Seasons;
 import com.github.blade.hvac.simulation.WindModel;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -36,9 +39,13 @@ import org.bukkit.plugin.Plugin;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -66,9 +73,9 @@ public final class WeatherStationService implements Listener {
     /** Per world, the half-day (sunrise to sunset, or sunset to sunrise) last measured in. */
     private final Map<UUID, Long> measuredIn = new HashMap<>();
     /** Stations to measure again, one each check, so a world's sunrise isn't one long tick for all of them. */
-    private final java.util.LinkedHashSet<BlockKey> toMeasure = new java.util.LinkedHashSet<>();
+    private final LinkedHashSet<BlockKey> toMeasure = new LinkedHashSet<>();
     /** Stations whose tower changed, checked once a tick later however many of its blocks changed. */
-    private final java.util.Set<BlockKey> toRecheck = new java.util.HashSet<>();
+    private final Set<BlockKey> toRecheck = new HashSet<>();
     /** Per world, the rain and thunder chances: every station in a world shares the sky's clocks. */
     private final Map<UUID, Forecast.Chances> chances = new HashMap<>();
 
@@ -103,7 +110,7 @@ public final class WeatherStationService implements Listener {
 
     public static Check check(Block sign) {
         if (!(sign.getBlockData() instanceof WallSign wall))
-            return new Check(false, com.github.blade.hvac.lang.Lang.text("station.check.wall-sign"));
+            return new Check(false, Lang.text("station.check.wall-sign"));
         BlockFace facing = wall.getFacing();
         Check best = null;
         int bestFitting = -1;
@@ -135,10 +142,10 @@ public final class WeatherStationService implements Listener {
 
     private static String describe(StationShape.Block part, Block sign) {
         String what = part.part() == StationShape.Part.ROD && !StationShape.waxedRods()
-                ? com.github.blade.hvac.lang.Lang.text("station.check.rod") : part.part().description();
-        return com.github.blade.hvac.lang.Lang.text(part.part() == StationShape.Part.ROD ? "station.check.needs-sideways" : "station.check.needs",
-                com.github.blade.hvac.lang.Lang.arg("what", what), com.github.blade.hvac.lang.Lang.arg("at", part.x() + ", " + part.y() + ", " + part.z()),
-                com.github.blade.hvac.lang.Lang.arg("above", (part.y() - sign.getY() >= 0 ? "+" : "") + (part.y() - sign.getY())));
+                ? Lang.text("station.check.rod") : part.part().description();
+        return Lang.text(part.part() == StationShape.Part.ROD ? "station.check.needs-sideways" : "station.check.needs",
+                Lang.arg("what", what), Lang.arg("at", part.x() + ", " + part.y() + ", " + part.z()),
+                Lang.arg("above", (part.y() - sign.getY() >= 0 ? "+" : "") + (part.y() - sign.getY())));
     }
 
     /** Checks a station's tower again, where its chunk is loaded; redraws it if that changed. */
@@ -245,13 +252,13 @@ public final class WeatherStationService implements Listener {
         OutdoorAir.Baseline baseline = new OutdoorAir.Baseline(area.fine(), area.coarse(), area.pollen());
         List<Forecast.Day> days = new ArrayList<>(Forecast.DAYS);
         // An addon's weather plan, where there is one (API 1.9): its chances, shifts and notes.
-        List<com.github.blade.hvac.api.WeatherPlan.Outlook> plan = outdoor.plannedWeather().outlook(world, Forecast.DAYS);
+        List<WeatherPlan.Outlook> plan = outdoor.plannedWeather().outlook(world, Forecast.DAYS);
         for (int ahead = 0; ahead < Forecast.DAYS; ahead++) {
             WindModel.Day windDay = winds == null ? null : winds.get(ahead);
-            com.github.blade.hvac.api.WeatherPlan.Outlook planned = ahead < plan.size() ? plan.get(ahead) : null;
+            WeatherPlan.Outlook planned = ahead < plan.size() ? plan.get(ahead) : null;
             double rainOdds = planned != null ? planned.rainChance() : odds.rain()[ahead];
             double thunderOdds = planned != null ? planned.thunderChance() : odds.thunder()[ahead];
-            com.github.blade.hvac.simulation.Seasons.Season season = seasons != null && climate.seasons().enabled()
+            Seasons.Season season = seasons != null && climate.seasons().enabled()
                     && seasons.tracks(world.getUID()) ? seasons.seasonIn(world.getUID(), ahead) : null;
             // Under seasonal, the season's share of rain spells reaches a dry area.
             double rain = !dryArea || dryRule == ClimateSettings.Weather.DryAreas.ALWAYS ? rainOdds
@@ -266,7 +273,7 @@ public final class WeatherStationService implements Listener {
             var air = OutdoorAir.now(baseline, factor, rain, windMs, area.downfall(), climate.wind());
             double pollen = climate.airQuality().enabled() && climate.airQuality().pollen() ? air.pollen() : Double.NaN;
             int aqi = climate.airQuality().enabled() ? AirQualityIndex.aqi(air) : -1;
-            boolean winter = season == com.github.blade.hvac.simulation.Seasons.Season.WINTER;
+            boolean winter = season == Seasons.Season.WINTER;
             double shift = outdoor.seasonShiftIn(world, area.seasonalF(), ahead) + (planned == null ? 0.0 : planned.shiftF());
             Forecast.Day day = Forecast.day(ahead, area, shift, rainOdds, thunderOdds, windDay, pollen, "",
                     rules, season, byAir);
@@ -292,7 +299,7 @@ public final class WeatherStationService implements Listener {
         if (world == null || !outdoor.showsWeather(world)) return Forecast.snowsByBiome(area);
         SeasonService seasons = outdoor.seasons();
         boolean winter = seasons != null && climate.seasons().enabled() && seasons.tracks(world.getUID())
-                && seasons.seasonIn(world.getUID(), day.ahead()) == com.github.blade.hvac.simulation.Seasons.Season.WINTER;
+                && seasons.seasonIn(world.getUID(), day.ahead()) == Seasons.Season.WINTER;
         return Forecast.snows(day.highF(), day.lowF(), climate.weather(), winter);
     }
 
@@ -397,7 +404,7 @@ public final class WeatherStationService implements Listener {
 
     /** Measures the next queued station that still exists. */
     private void measureNext() {
-        java.util.Iterator<BlockKey> next = toMeasure.iterator();
+        Iterator<BlockKey> next = toMeasure.iterator();
         while (next.hasNext()) {
             BlockKey position = next.next();
             next.remove();

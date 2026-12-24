@@ -2,6 +2,7 @@ package com.github.blade.hvac.addons;
 
 import com.github.blade.hvac.api.addon.Addon;
 import com.github.blade.hvac.api.addon.AddonSwitches;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.update.UpdateCheck;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -14,6 +15,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -33,7 +35,10 @@ import java.util.Objects;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.logging.Level;
+
+import static com.github.blade.hvac.lang.Lang.arg;
 
 /**
  * EZvac's official addons on this server (BETA 1.0 Pilot 4): which are
@@ -315,7 +320,7 @@ public final class AddonService implements Listener {
      * GitHub, off the main thread; {@code whenDone} then runs on it, with
      * whether GitHub answered.
      */
-    public void refresh(java.util.function.Consumer<Boolean> whenDone) {
+    public void refresh(Consumer<Boolean> whenDone) {
         Map<AddonCatalogue.Entry, AddonVersion> running = new LinkedHashMap<>();
         for (Installed addon : installed()) {
             AddonVersion version = AddonVersion.parse(addon.version());
@@ -328,7 +333,7 @@ public final class AddonService implements Listener {
                 if (whenDone != null && plugin.isEnabled())
                     plugin.getServer().getScheduler().runTask(plugin, () -> whenDone.accept(answered));
             });
-        } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException disabling) {
+        } catch (IllegalStateException | IllegalPluginAccessException disabling) {
             // Shutting down: the next start looks again.
         }
     }
@@ -381,10 +386,10 @@ public final class AddonService implements Listener {
             if (!player.isOnline() || !player.hasPermission("ezvac.admin")) return;
             List<String> updates = updates();
             if (updates.isEmpty()) return;
-            player.sendMessage(Component.text("[EZvac] ", NamedTextColor.GOLD)
-                    .append(Component.text((updates.size() == 1 ? "An addon has an update: " : "Addons have updates: ")
-                            + String.join(", ", updates) + ". ", NamedTextColor.YELLOW))
-                    .append(Component.text("/hvac addons", NamedTextColor.AQUA, TextDecoration.UNDERLINED)
+            player.sendMessage(Lang.message("update.prefix")
+                    .append(Lang.message(updates.size() == 1 ? "update.addon-one" : "update.addon-many",
+                            arg("addons", String.join(", ", updates))))
+                    .append(Component.text(" /hvac addons", NamedTextColor.AQUA, TextDecoration.UNDERLINED)
                             .clickEvent(ClickEvent.runCommand("/hvac addons"))));
         }, JOIN_DELAY_TICKS);
     }

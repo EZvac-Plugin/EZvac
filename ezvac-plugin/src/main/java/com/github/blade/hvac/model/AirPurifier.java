@@ -2,6 +2,7 @@ package com.github.blade.hvac.model;
 
 import com.github.blade.hvac.config.AirQualitySettings;
 import com.github.blade.hvac.config.ClimateSettings;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.simulation.AirQualityIndex;
 import com.github.blade.hvac.simulation.AirQualityModel;
 import org.bukkit.Location;
@@ -34,7 +35,7 @@ public final class AirPurifier extends ClimateUnit {
         LOW, MEDIUM, HIGH, AUTO;
 
         public String displayName() {
-            return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.purifier-mode", name()));
+            return Lang.text(Lang.key("device.purifier-mode", name()));
         }
 
         /** {@code low}, {@code Auto}; null when it names no mode. */
@@ -100,7 +101,7 @@ public final class AirPurifier extends ClimateUnit {
 
     /** {@code Auto · High}, or just {@code Medium} at a fixed speed. */
     public String modeText() {
-        return mode == Mode.AUTO ? com.github.blade.hvac.lang.Lang.text("device.purifier-auto", com.github.blade.hvac.lang.Lang.arg("speed", speed.displayName())) : speed.displayName();
+        return mode == Mode.AUTO ? Lang.text("device.purifier-auto", Lang.arg("speed", speed.displayName())) : speed.displayName();
     }
 
     /** How hard it cleans at its current speed, against High. */

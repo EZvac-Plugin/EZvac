@@ -8,6 +8,7 @@ import net.kyori.adventure.text.Component;
 import com.github.blade.hvac.lang.Lang;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -218,7 +219,7 @@ public final class Panels {
 
     /** A reading big when it fits its zone, else a little smaller, else at the font's size; never cut. */
     static void bigOrNot(Panel panel, String id, int x, int y, int w, String text, TextColor color, Panel.Align align) {
-        Component big = Component.text(text, color).decorate(net.kyori.adventure.text.format.TextDecoration.BOLD);
+        Component big = Component.text(text, color).decorate(TextDecoration.BOLD);
         if (Panel.width(big) * Panel.BIG <= w) panel.big(id, x, y, w, text, color, align);
         else if (Panel.width(big) * 1.25 <= w) panel.label(id, x, y + 2, w, big, 1.25, align);
         else panel.label(id, x, y + 4, w, big, 1.0, align);

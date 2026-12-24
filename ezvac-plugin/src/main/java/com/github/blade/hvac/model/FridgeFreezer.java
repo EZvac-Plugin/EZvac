@@ -5,6 +5,7 @@ import com.github.blade.hvac.simulation.ThermalModel;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A refrigerator (BETA 1.0 Pilot 7; a fridge-freezer): an iron block with the
@@ -41,7 +42,7 @@ public final class FridgeFreezer extends Freezer {
                           int freezerSetpointF, boolean powered, boolean running, double freezerInsideF,
                           int fridgeSetpointF, double fridgeInsideF) {
         super(position, unit, freezerBarrel, label, freezerSetpointF, powered, running, freezerInsideF);
-        this.fridgeBarrel = java.util.Objects.requireNonNull(fridgeBarrel, "fridgeBarrel");
+        this.fridgeBarrel = Objects.requireNonNull(fridgeBarrel, "fridgeBarrel");
         if (!fridgeBarrel.worldId().equals(unit.worldId()))
             throw new IllegalArgumentException("fridge-freezer parts are in different worlds");
         if (fridgeBarrel.equals(freezerBarrel) || fridgeBarrel.equals(unit) || fridgeBarrel.equals(position))

@@ -28,6 +28,7 @@ import org.bukkit.Bukkit;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -79,11 +80,14 @@ public final class DeviceControls {
             double previous = thermostat.targetF();
             if (Math.abs(target - previous) < 1e-9) return ControlResult.Status.UNCHANGED;
             thermostat.setTargetF(target, settings);
-            ApiEvents.targetChanged(thermostat, previous, source.origin() == ControlSource.Origin.SCREEN
-                    ? ThermostatTargetChangeEvent.Cause.SCREEN : ThermostatTargetChangeEvent.Cause.API, plugin.controller());
+            ApiEvents.targetChanged(thermostat, previous, switch (source.origin()) {
+                case SCREEN -> ThermostatTargetChangeEvent.Cause.SCREEN;
+                case MENU -> ThermostatTargetChangeEvent.Cause.MENU;
+                default -> ThermostatTargetChangeEvent.Cause.API;
+            }, plugin.controller());
             displays.refreshThermostat(thermostat, true);
             return Math.abs(target - targetF) < 1e-9 ? ControlResult.Status.DONE : ControlResult.Status.ADJUSTED;
-        }, String.format(java.util.Locale.US, "target %.1f F", targetF));
+        }, String.format(Locale.US, "target %.1f F", targetF));
     }
 
     public ControlResult setEnabled(BlockKey key, boolean enabled, ControlSource source) {
@@ -112,7 +116,7 @@ public final class DeviceControls {
             if (linked != null) displays.refreshSettingsPanel(linked, true);
             if (head != null) displays.refreshThermostat(head, true);
             return ControlResult.Status.DONE;
-        }, "profile " + profile.name().toLowerCase(java.util.Locale.ROOT));
+        }, "profile " + profile.name().toLowerCase(Locale.ROOT));
     }
 
     public ControlResult setPowered(BlockKey key, boolean powered, ControlSource source) {
@@ -132,8 +136,11 @@ public final class DeviceControls {
         if (unit instanceof AirPurifier) return unsupported(unit, "An air purifier has fan speeds, not a setpoint.");
         return change(unit.position(), DeviceControlEvent.Setting.SETPOINT, setpoint, source, () -> {
             int wanted = setpoint;
-            if (!(unit instanceof Refrigerator)) wanted = nearest(setpoint, unit instanceof Dehumidifier
-                    ? climate.dehumidifier().presets() : climate.humidifier().presets());
+            if (!(unit instanceof Refrigerator)) {
+                List<Integer> presets = unit instanceof Dehumidifier
+                        ? climate.dehumidifier().presets() : climate.humidifier().presets();
+                wanted = humiditySetpoint(setpoint, presets, source.origin());
+            }
             int before = unit.setpoint();
             unit.setSetpoint(wanted);
             if (unit.setpoint() == before) return ControlResult.Status.UNCHANGED;
@@ -163,7 +170,7 @@ public final class DeviceControls {
             purifier.setMode(mode);
             displays.refreshClimateUnit(purifier, true);
             return ControlResult.Status.DONE;
-        }, "fan " + fan.name().toLowerCase(java.util.Locale.ROOT));
+        }, "fan " + fan.name().toLowerCase(Locale.ROOT));
     }
 
     public ControlResult startDefrost(BlockKey key, ControlSource source) {
@@ -206,21 +213,15 @@ public final class DeviceControls {
 
     /**
      * Asks plugins whether a change may go ahead, with {@link DeviceControlEvent}
-     * (API 1.14 also for control menus and sneak-clicks): false when one
-     * cancelled it. Changes made elsewhere (a menu) call this first and then
-     * make the change their own way.
+     * (API 1.14 also for control menus and sign clicks): false when one
+     * cancelled it.
      */
-    public boolean allowed(BlockKey key, DeviceControlEvent.Setting setting, Object value, ControlSource source) {
+    private boolean allowed(BlockKey key, DeviceControlEvent.Setting setting, Object value, ControlSource source) {
         Optional<HvacDevice> before = view(key);
         if (before.isEmpty()) return true;
         DeviceControlEvent event = new DeviceControlEvent(before.get(), setting, value, source);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
-    }
-
-    /** Notes who changed a device, for /hvac info, when the change was made outside this class. */
-    public void noteChange(BlockKey key, ControlSource source, String what) {
-        lastChange.put(key, describe(source) + ": " + what);
     }
 
     private ControlResult change(BlockKey key, DeviceControlEvent.Setting setting, Object value, ControlSource source,
@@ -273,6 +274,17 @@ public final class DeviceControls {
         if (source.origin() == ControlSource.Origin.MENU) return (player.isEmpty() ? "Someone" : player) + " in its menu";
         String by = source.plugin().orElse("A plugin");
         return player.isEmpty() ? by : by + " for " + player;
+    }
+
+    /**
+     * The humidity a unit takes: a plugin's is brought to the nearest preset;
+     * a player steps by five anywhere between the lowest and the highest, so
+     * presets further apart than that can't hold a button back.
+     */
+    static int humiditySetpoint(int setpoint, List<Integer> presets, ControlSource.Origin origin) {
+        if (origin != ControlSource.Origin.SCREEN && origin != ControlSource.Origin.MENU)
+            return nearest(setpoint, presets);
+        return Math.max(presets.get(0), Math.min(presets.get(presets.size() - 1), setpoint));
     }
 
     /** The preset nearest a setpoint; the lower on a tie. */

@@ -4,6 +4,8 @@ import com.github.blade.hvac.model.BlockKey;
 import com.github.blade.hvac.model.SystemId;
 import com.github.blade.hvac.model.Thermostat;
 import com.github.blade.hvac.lang.Lang;
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.github.blade.hvac.lang.Lang.arg;
 
@@ -37,14 +39,14 @@ public final class SystemNames {
         return position.x() + ", " + position.y() + ", " + position.z();
     }
 
-    /** "4 units, 32 vents, 1 settings panel and 2 RPM monitors": what is linked besides the thermostat. */
     /** What an empty system holds, as {@link #contents} says it. */
     public static String nothing() {
         return Lang.text("names.nothing");
     }
 
+    /** "4 units, 32 vents, 1 settings panel and 2 RPM monitors": what is linked besides the thermostat. */
     public static String contents(HvacRegistry.Members members) {
-        java.util.List<String> parts = new java.util.ArrayList<>();
+        List<String> parts = new ArrayList<>();
         if (members.units() > 0) parts.add(count(members.units(), "unit"));
         if (members.vents() > 0) parts.add(count(members.vents(), "vent"));
         if (members.panels() > 0) parts.add(count(members.panels(), "settings-panel"));

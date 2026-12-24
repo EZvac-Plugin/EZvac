@@ -1,13 +1,14 @@
 package com.github.blade.hvac.gui;
 
 import com.github.blade.hvac.HvacPlugin;
+import com.github.blade.hvac.api.ClimateUnitView;
+import com.github.blade.hvac.api.ThermostatView;
+import com.github.blade.hvac.api.control.ControlResult;
 import com.github.blade.hvac.api.control.ControlSource;
-import com.github.blade.hvac.api.event.DeviceControlEvent;
-import com.github.blade.hvac.api.event.ThermostatTargetChangeEvent;
 import com.github.blade.hvac.config.ClimateSettings;
 import com.github.blade.hvac.config.HvacSettings;
 import com.github.blade.hvac.config.TemperatureUnit;
-import com.github.blade.hvac.integration.api.ApiEvents;
+import com.github.blade.hvac.integration.api.DeviceControls;
 import com.github.blade.hvac.model.BlockKey;
 import com.github.blade.hvac.model.AirPurifier;
 import com.github.blade.hvac.model.Freezer;
@@ -448,13 +449,8 @@ public final class ControlMenus implements Listener {
             plugin.getServer().getScheduler().runTask(plugin, () -> player.closeInventory());
             return;
         }
-        boolean changed = menu.device == Device.THERMOSTAT
-                ? clickThermostat(player, menu, event.getSlot(), event.isRightClick())
-                : clickUnit(player, menu, event.getSlot());
-        if (changed) {
-            registry.markDirty();
-            plugin.requestImmediateSync();
-        }
+        if (menu.device == Device.THERMOSTAT) clickThermostat(player, menu, event.getSlot(), event.isRightClick());
+        else clickUnit(player, menu, event.getSlot());
         draw(menu);
     }
 
@@ -478,31 +474,23 @@ public final class ControlMenus implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof Menu) event.setCancelled(true);
     }
 
-    private boolean clickThermostat(Player player, Menu menu, int slot, boolean rightClick) {
+    private void clickThermostat(Player player, Menu menu, int slot, boolean rightClick) {
         Thermostat thermostat = registry.thermostatAt(menu.position);
         if (thermostat == null) {
             player.closeInventory();
-            return false;
+            return;
         }
+        DeviceControls controls = plugin.controls();
+        ControlSource source = source(player);
         if (slot == PROFILE) {
             OperatingProfile now = registry.profileFor(thermostat.system());
             OperatingProfile next = rightClick ? now.previous() : now.next();
-            if (!permit(player, thermostat.position(), DeviceControlEvent.Setting.PROFILE,
-                    com.github.blade.hvac.api.ThermostatView.Profile.valueOf(next.name()))) return false;
-            registry.setProfile(thermostat.system(), next);
-            click(player, true);
-            SettingsPanel panel = registry.settingsPanelFor(thermostat.system());
-            if (panel != null) displays.refreshSettingsPanel(panel, true);
-            displays.refreshThermostat(thermostat, true);
-            return true;
+            answer(player, controls.setProfile(thermostat.position(), ThermostatView.Profile.valueOf(next.name()), source));
+            return;
         }
         if (slot == POWER) {
-            if (!permit(player, thermostat.position(), DeviceControlEvent.Setting.ENABLED, !thermostat.enabled()))
-                return false;
-            thermostat.setEnabled(!thermostat.enabled());
-            click(player, true);
-            displays.refreshThermostat(thermostat, true);
-            return true;
+            answer(player, controls.setEnabled(thermostat.position(), !thermostat.enabled(), source));
+            return;
         }
         double step = switch (slot) {
             case RAISE_5 -> 5.0;
@@ -513,97 +501,66 @@ public final class ControlMenus implements Listener {
             case LOWER_TENTH -> -0.1;
             default -> 0.0;
         };
-        if (step == 0.0) return false;
+        if (step == 0.0) return;
         double minimum = thermostat.pool() ? settings.poolMinimumTargetF() : settings.minimumTargetF();
         double maximum = thermostat.pool() ? settings.poolMaximumTargetF() : settings.maximumTargetF();
         double target = Setpoints.stepTarget(thermostat.targetF(), step, settings.units(), minimum, maximum);
-        boolean moved = Math.abs(target - thermostat.targetF()) > 1e-9;
-        if (moved && !permit(player, thermostat.position(), DeviceControlEvent.Setting.TARGET, target)) return false;
-        click(player, moved);
-        if (!moved) return false;
-        double previous = thermostat.targetF();
-        thermostat.setTargetF(target, settings);
-        ApiEvents.targetChanged(thermostat, previous, ThermostatTargetChangeEvent.Cause.MENU, plugin.controller());
-        displays.refreshThermostat(thermostat, true);
-        return true;
+        if (Math.abs(target - thermostat.targetF()) <= 1e-9) click(player, false);
+        else answer(player, controls.setTarget(thermostat.position(), target, source));
     }
 
-    private boolean clickUnit(Player player, Menu menu, int slot) {
+    private void clickUnit(Player player, Menu menu, int slot) {
         ClimateUnit unit = registry.climateUnitAt(menu.position);
         if (unit == null) {
             player.closeInventory();
-            return false;
+            return;
         }
-        int modeSlot = java.util.Arrays.stream(PURIFIER_SLOTS).boxed().toList().indexOf(slot);
+        DeviceControls controls = plugin.controls();
+        ControlSource source = source(player);
+        BlockKey position = unit.position();
+        boolean raise = slot == HUMIDITY_RAISE;
         if (slot == POWER) {
-            if (!permit(player, unit.position(), DeviceControlEvent.Setting.POWER, !unit.powered())) return false;
-            unit.setPowered(!unit.powered());
+            answer(player, controls.setPowered(position, !unit.powered(), source));
         } else if (unit instanceof AirPurifier purifier) {
-            if (modeSlot < 0) return false;
-            if (purifier.mode() == PURIFIER_MODES[modeSlot]) {
-                click(player, false);
-                return false;
-            }
-            if (!permit(player, unit.position(), DeviceControlEvent.Setting.FAN,
-                    com.github.blade.hvac.api.ClimateUnitView.Fan.valueOf(PURIFIER_MODES[modeSlot].name()))) return false;
-            purifier.setMode(PURIFIER_MODES[modeSlot]);
+            int modeSlot = java.util.Arrays.stream(PURIFIER_SLOTS).boxed().toList().indexOf(slot);
+            if (modeSlot < 0) return;
+            AirPurifier.Mode mode = PURIFIER_MODES[modeSlot];
+            if (purifier.mode() == mode) click(player, false);
+            else answer(player, controls.setFan(position, ClimateUnitView.Fan.valueOf(mode.name()), source));
         } else if (unit instanceof FridgeFreezer both && (slot == FRIDGE_RAISE || slot == FRIDGE_LOWER)) {
-            int setpoint = both.fridgeSetpoint() + (slot == FRIDGE_RAISE ? 1 : -1);
-            if (!permit(player, unit.position(), DeviceControlEvent.Setting.FRIDGE_SETPOINT, setpoint)) return false;
-            both.setFridgeSetpoint(setpoint);
-            if (both.fridgeSetpoint() != setpoint) {
-                click(player, false);
-                return false;
-            }
+            answer(player, controls.setFridgeSetpoint(position,
+                    both.fridgeSetpoint() + (slot == FRIDGE_RAISE ? 1 : -1), source));
         } else if (unit instanceof Freezer freezer && slot == DEFROST) {
-            if (freezer.defrosting()) {
-                click(player, false);
-                return false;
-            }
-            if (!permit(player, unit.position(), DeviceControlEvent.Setting.DEFROST, Boolean.TRUE)) return false;
-            freezer.startDefrost(climate.refrigeration());
+            if (freezer.defrosting()) click(player, false);
+            else answer(player, controls.startDefrost(position, source));
         } else if (unit instanceof Freezer freezer && freezer.hasAutoDefrost() && slot == AUTO_DEFROST) {
-            if (!permit(player, unit.position(), DeviceControlEvent.Setting.AUTO_DEFROST, !freezer.autoDefrost()))
-                return false;
-            freezer.setAutoDefrost(!freezer.autoDefrost());
-        } else if (unit instanceof Refrigerator refrigerator && (slot == HUMIDITY_RAISE || slot == HUMIDITY_LOWER)) {
-            int setpoint = Math.max(refrigerator.minimumF(), Math.min(refrigerator.maximumF(),
-                    refrigerator.setpoint() + (slot == HUMIDITY_RAISE ? 1 : -1)));
-            if (setpoint == refrigerator.setpoint()) {
-                click(player, false);
-                return false;
+            answer(player, controls.setAutoDefrost(position, !freezer.autoDefrost(), source));
+        } else if (raise || slot == HUMIDITY_LOWER) {
+            int setpoint;
+            if (unit instanceof Refrigerator refrigerator) {
+                setpoint = Math.max(refrigerator.minimumF(), Math.min(refrigerator.maximumF(),
+                        refrigerator.setpoint() + (raise ? 1 : -1)));
+            } else {
+                int[] range = range(unit);
+                setpoint = Setpoints.stepHumidity(unit.setpoint(), raise ? 5 : -5, range[0], range[1]);
             }
-            if (!permit(player, unit.position(), DeviceControlEvent.Setting.SETPOINT, setpoint)) return false;
-            refrigerator.setSetpoint(setpoint);
-        } else if (slot == HUMIDITY_RAISE || slot == HUMIDITY_LOWER) {
-            int[] range = range(unit);
-            int setpoint = Setpoints.stepHumidity(unit.setpoint(), slot == HUMIDITY_RAISE ? 5 : -5,
-                    range[0], range[1]);
-            if (setpoint == unit.setpoint()) {
-                click(player, false);
-                return false;
-            }
-            if (!permit(player, unit.position(), DeviceControlEvent.Setting.SETPOINT, setpoint)) return false;
-            unit.setSetpoint(setpoint);
-        } else return false;
-        click(player, true);
-        displays.refreshClimateUnit(unit, true);
-        return true;
+            if (setpoint == unit.setpoint()) click(player, false);
+            else answer(player, controls.setSetpoint(position, setpoint, source));
+        }
+    }
+
+    private static ControlSource source(Player player) {
+        return new ControlSource(ControlSource.Origin.MENU, java.util.Optional.empty(),
+                java.util.Optional.of(player.getUniqueId()));
     }
 
     /**
-     * Asks other plugins whether this player may make a change from the menu
-     * ({@link DeviceControlEvent}, from the menu since API 1.14): a dull note
-     * when one says no. The plugin that said no tells the player why.
+     * A click when the change was made, a dull note when nothing changed or
+     * another plugin said no ({@code DeviceControlEvent}, from the menu since
+     * API 1.14). The plugin that said no tells the player why.
      */
-    private boolean permit(Player player, BlockKey key, DeviceControlEvent.Setting setting, Object value) {
-        var controls = plugin.controls();
-        if (controls == null) return true;
-        ControlSource source = new ControlSource(ControlSource.Origin.MENU, java.util.Optional.empty(),
-                java.util.Optional.of(player.getUniqueId()));
-        if (controls.allowed(key, setting, value, source)) return true;
-        click(player, false);
-        return false;
+    private static void answer(Player player, ControlResult result) {
+        click(player, result.status() == ControlResult.Status.DONE || result.status() == ControlResult.Status.ADJUSTED);
     }
 
     /** A button click, or a dull note when it couldn't go any further. */

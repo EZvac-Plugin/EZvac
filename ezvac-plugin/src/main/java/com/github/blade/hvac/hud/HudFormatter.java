@@ -2,7 +2,9 @@ package com.github.blade.hvac.hud;
 
 import com.github.blade.hvac.config.HudSettings;
 import com.github.blade.hvac.config.TemperatureUnit;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.service.AirText;
+import com.github.blade.hvac.service.DisplayService;
 import com.github.blade.hvac.update.ReleaseVersion;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.bossbar.BossBar;
@@ -13,10 +15,14 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.DoubleFunction;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -185,7 +191,7 @@ public final class HudFormatter {
      * marker at {@code fraction}, as the feels-like bar; with blocks, filled
      * to {@code fraction} in the colour there.
      */
-    public Component gauge(double fraction, java.util.function.DoubleFunction<TextColor> colorAt) {
+    public Component gauge(double fraction, DoubleFunction<TextColor> colorAt) {
         double clamped = Double.isNaN(fraction) ? 0.0 : Math.max(0.0, Math.min(1.0, fraction));
         if (settings.barStyle() != HudSettings.BarStyle.GAUGE) return bar(clamped, colorAt.apply(clamped));
         int length = settings.barLength();
@@ -231,12 +237,12 @@ public final class HudFormatter {
     public String mode(ClimateSnapshot snapshot) {
         if (snapshot.mode() == null) return settings.noneText();
         // Waiting on units switched off server-wide (BETA 1.0), it heats and cools nothing.
-        if (snapshot.mode().equals(ClimateSnapshot.UNITS_OFF)) return com.github.blade.hvac.lang.Lang.text("screen.word.units-off");
-        String mode = com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("hud.mode", snapshot.mode()));
+        if (snapshot.mode().equals(ClimateSnapshot.UNITS_OFF)) return Lang.text("screen.word.units-off");
+        String mode = Lang.text(Lang.key("hud.mode", snapshot.mode()));
         if (Double.isNaN(snapshot.targetF())) return mode;
         // Idle at the target is holding it (BETA 1.0), as the thermostat's screen says.
-        if (snapshot.mode().equals("IDLE")) return com.github.blade.hvac.lang.Lang.text("screen.holding-at", com.github.blade.hvac.lang.Lang.arg("target", temperature(snapshot.targetF())));
-        return com.github.blade.hvac.lang.Lang.text("hud.mode-to", com.github.blade.hvac.lang.Lang.arg("mode", mode), com.github.blade.hvac.lang.Lang.arg("target", temperature(snapshot.targetF())));
+        if (snapshot.mode().equals("IDLE")) return Lang.text("screen.holding-at", Lang.arg("target", temperature(snapshot.targetF())));
+        return Lang.text("hud.mode-to", Lang.arg("mode", mode), Lang.arg("target", temperature(snapshot.targetF())));
     }
 
     /**
@@ -263,7 +269,6 @@ public final class HudFormatter {
         };
     }
 
-    /** "45%", or the none text in water or where humidity is unknown. */
     /** The AQI number (3.2), or the none-text where the air isn't measured. */
     public String aqi(ClimateSnapshot snapshot) {
         return snapshot.air().known() ? AirText.aqiNumber(snapshot.air()) : settings.noneText();
@@ -301,6 +306,7 @@ public final class HudFormatter {
         return snapshot.pollen().isEmpty() ? settings.noneText() : snapshot.pollen();
     }
 
+    /** "45%", or the none text in water or where humidity is unknown. */
     public String humidity(ClimateSnapshot snapshot) {
         if (snapshot.water() || !Double.isFinite(snapshot.humidity())) return settings.noneText();
         return Math.round(snapshot.humidity()) + "%";
@@ -321,8 +327,8 @@ public final class HudFormatter {
      * of what it meant and clashed with a building's leaks.
      */
     public String zone(ClimateSnapshot snapshot) {
-        if (!snapshot.conditioned()) return com.github.blade.hvac.lang.Lang.text(snapshot.water() ? "hud.natural-water" : "hud.outside");
-        return com.github.blade.hvac.lang.Lang.text("hud.strength", com.github.blade.hvac.lang.Lang.arg("percent", strength(snapshot.core(), snapshot.influence())));
+        if (!snapshot.conditioned()) return Lang.text(snapshot.water() ? "hud.natural-water" : "hud.outside");
+        return Lang.text("hud.strength", Lang.arg("percent", strength(snapshot.core(), snapshot.influence())));
     }
 
     /** The zone for templates: green at full strength, gold under half, otherwise the template's colour. */
@@ -371,7 +377,7 @@ public final class HudFormatter {
         text = put(text, "{pollen}", () -> escape(pollen(snapshot)));
         text = put(text, "{wind_level}", () -> escape(windLevel(snapshot)));
         text = put(text, "{wind}", () -> escape(wind(snapshot)));
-        text = put(text, "{weather}", () -> escape(com.github.blade.hvac.service.DisplayService.word(snapshot.weather())));
+        text = put(text, "{weather}", () -> escape(DisplayService.word(snapshot.weather())));
         text = put(text, "{season_day}", () -> snapshot.seasonDay() > 0 ? Integer.toString(snapshot.seasonDay()) : "");
         text = put(text, "{season}", () -> escape(snapshot.season()));
         text = put(text, "{time}", () -> escape(time(snapshot)));
@@ -390,7 +396,7 @@ public final class HudFormatter {
         return text;
     }
 
-    private static String put(String text, String token, java.util.function.Supplier<String> value) {
+    private static String put(String text, String token, Supplier<String> value) {
         return text.contains(token) ? text.replace(token, value.get()) : text;
     }
 
@@ -399,9 +405,9 @@ public final class HudFormatter {
     }
 
     /** Lines parsed lately, by their MiniMessage text: most updates draw what was drawn before. */
-    private final java.util.Map<String, Component> parsed = new java.util.LinkedHashMap<>(256, 0.75f, true) {
+    private final Map<String, Component> parsed = new LinkedHashMap<>(256, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(java.util.Map.Entry<String, Component> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<String, Component> eldest) {
             return size() > 512;
         }
     };

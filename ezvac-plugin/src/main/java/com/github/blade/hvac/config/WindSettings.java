@@ -1,5 +1,6 @@
 package com.github.blade.hvac.config;
 
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.simulation.BiomeClimate;
 import com.github.blade.hvac.simulation.Seasons;
 import com.github.blade.hvac.simulation.WindModel;
@@ -111,7 +112,7 @@ public record WindSettings(boolean enabled, Chances chances, Speeds speeds, Seas
         /** As the menu names it. */
         public String displayName() {
             return switch (this) {
-                case AUTO -> com.github.blade.hvac.lang.Lang.text("wind.units-auto");
+                case AUTO -> Lang.text("wind.units-auto");
                 case MS -> "m/s";
                 case KMH -> "km/h";
                 case MPH -> "mph";

@@ -1,8 +1,8 @@
 package com.github.blade.hvac.hud;
 
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
+import com.github.blade.hvac.lang.Lang;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Criteria;
@@ -101,9 +101,7 @@ public final class SidebarRenderer implements HudRenderer {
         board.yielded = true;
         if (board.told) return;
         board.told = true;
-        player.sendMessage(Component.text("This server already shows its own scoreboard, so the EZvac"
-                + " sidebar is hidden to avoid replacing it. Ask an admin about the EZvac placeholders.",
-                NamedTextColor.YELLOW));
+        player.sendMessage(Lang.message("hud.sidebar-hidden"));
     }
 
     private void update(Board board, List<Component> lines) {

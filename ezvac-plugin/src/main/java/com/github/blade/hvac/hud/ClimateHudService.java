@@ -2,6 +2,7 @@ package com.github.blade.hvac.hud;
 
 import com.github.blade.hvac.config.WindSettings;
 import com.github.blade.hvac.config.TemperatureUnit;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.service.ClockText;
 import com.github.blade.hvac.service.WindService;
 import com.github.blade.hvac.service.WindText;
@@ -12,6 +13,7 @@ import com.github.blade.hvac.service.AirText;
 import com.github.blade.hvac.service.AirflowService;
 import com.github.blade.hvac.service.SeasonService;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -29,6 +31,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 
 /**
@@ -172,9 +175,9 @@ public final class ClimateHudService implements Listener {
     }
 
     /** Wraps the HUD's update so its cost can be measured (BETA 1.0 Pilot 4); set before {@link #start()}. */
-    private java.util.function.UnaryOperator<Runnable> timing = work -> work;
+    private UnaryOperator<Runnable> timing = work -> work;
 
-    public void setTiming(java.util.function.UnaryOperator<Runnable> timing) { this.timing = timing; }
+    public void setTiming(UnaryOperator<Runnable> timing) { this.timing = timing; }
 
     public void start() {
         for (Player player : plugin.getServer().getOnlinePlayers()) restore(player);
@@ -284,7 +287,7 @@ public final class ClimateHudService implements Listener {
                     WindText.speed(reading.windMs(), units), reading.windFromDegrees());
         }
         // The time of day where the world has a sun (BETA 1.0 Pilot 3).
-        if (player.getWorld().getEnvironment() == org.bukkit.World.Environment.NORMAL)
+        if (player.getWorld().getEnvironment() == World.Environment.NORMAL)
             snapshot = snapshot.at(ClockText.clock(player.getWorld().getTime()));
         UUID world = player.getWorld().getUID();
         if (seasons == null || !seasons.settings().enabled() || !seasons.tracks(world)) return snapshot;
@@ -297,7 +300,7 @@ public final class ClimateHudService implements Listener {
         // A system is called after its thermostat (3.0); one whose thermostat is gone shows as headless.
         if (reading.system() == null || thermostat == null)
             return new ClimateSnapshot(reading.localF(), reading.outdoorF(), 0.0, reading.airflowDistance(),
-                    reading.system() == null ? null : com.github.blade.hvac.lang.Lang.text("names.headless"), null, null, Double.NaN, false, reading.water(),
+                    reading.system() == null ? null : Lang.text("names.headless"), null, null, Double.NaN, false, reading.water(),
                     reading.humidity(), reading.feelsLikeF(), reading.weather());
         return new ClimateSnapshot(reading.localF(), reading.outdoorF(), reading.influence(),
                 reading.airflowDistance(), thermostat.id(), thermostat.id(),

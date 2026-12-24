@@ -2,7 +2,9 @@ package com.github.blade.hvac.service;
 
 import com.github.blade.hvac.config.TemperatureUnit;
 import com.github.blade.hvac.config.WindSettings;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.simulation.WindModel;
+import java.util.Locale;
 
 /**
  * How the wind reads on signs, the HUD and in chat (3.2): {@code Calm},
@@ -71,14 +73,14 @@ public final class WindText {
     public static String describe(double ms, double fromDegrees, WindSettings settings, TemperatureUnit temperature) {
         String line = describe(ms, settings, temperature);
         return level(ms, settings) == WindModel.Level.CALM || !Double.isFinite(fromDegrees) ? line
-                : com.github.blade.hvac.lang.Lang.text("wind.from", com.github.blade.hvac.lang.Lang.arg("wind", line), com.github.blade.hvac.lang.Lang.arg("from", compass(fromDegrees)));
+                : Lang.text("wind.from", Lang.arg("wind", line), Lang.arg("from", compass(fromDegrees)));
     }
 
     private static final String[] POINTS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     /** Where the wind blows from as one of eight compass points: {@code N}, {@code NE} .. {@code NW}. */
     public static String compass(double fromDegrees) {
-        return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("wind.compass", POINTS[(int) Math.floorMod(Math.round(WindModel.normalize(fromDegrees) / 45.0), 8L)]));
+        return Lang.text(Lang.key("wind.compass", POINTS[(int) Math.floorMod(Math.round(WindModel.normalize(fromDegrees) / 45.0), 8L)]));
     }
 
     /**
@@ -87,7 +89,7 @@ public final class WindText {
      */
     public static double parseDirection(String text) {
         if (text == null || text.isBlank()) return Double.NaN;
-        String upper = text.trim().toUpperCase(java.util.Locale.ROOT);
+        String upper = text.trim().toUpperCase(Locale.ROOT);
         String[] sixteen = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW",
                 "NW", "NNW"};
         for (int i = 0; i < sixteen.length; i++) if (sixteen[i].equals(upper)) return i * 22.5;

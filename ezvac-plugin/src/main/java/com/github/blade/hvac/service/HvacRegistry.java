@@ -9,6 +9,7 @@ import org.bukkit.Tag;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.IllegalPluginAccessException;
 
 import java.io.File;
 import java.io.IOException;
@@ -17,7 +18,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -71,9 +74,8 @@ public final class HvacRegistry {
         File dataFolder();
         Logger logger();
         boolean isEnabled();
-        void runAsync(Runnable task);
         /** May throw IllegalStateException while the plugin is shutting down. */
-        void runSync(Runnable task);
+        void runAsync(Runnable task);
 
         static Host of(HvacPlugin plugin) {
             Objects.requireNonNull(plugin, "plugin");
@@ -83,9 +85,6 @@ public final class HvacRegistry {
                 @Override public boolean isEnabled() { return plugin.isEnabled(); }
                 @Override public void runAsync(Runnable task) {
                     plugin.getServer().getScheduler().runTaskAsynchronously(plugin, task);
-                }
-                @Override public void runSync(Runnable task) {
-                    plugin.getServer().getScheduler().runTask(plugin, task);
                 }
             };
         }
@@ -198,6 +197,13 @@ public final class HvacRegistry {
     private final Map<UUID, Long2ObjectOpenHashMap<List<ClimateUnit>>> unitCells = new HashMap<>();
     private final int ventCellShift;
     private volatile boolean writeInProgress;
+    /**
+     * Snapshots are numbered as they are taken. While the last one taken isn't
+     * the one on disk (still being written, never started, or failed), a save
+     * is owed, whether or not anything changed since. Taken: main thread only.
+     */
+    private long snapshotsTaken;
+    private volatile long snapshotWritten;
     /** Serializes writers so a shutdown save can never race an in-flight async one. */
     private final Object writeLock = new Object();
 
@@ -458,7 +464,7 @@ public final class HvacRegistry {
 
     private <T> void readSection(YamlConfiguration configuration, String section,
                                  Function<Map<String, Object>, T> parser,
-                                 java.util.function.Consumer<T> destination) {
+                                 Consumer<T> destination) {
         ConfigurationSection root = configuration.getConfigurationSection(section);
         if (root == null) return;
         for (String key : root.getKeys(false)) {
@@ -485,37 +491,35 @@ public final class HvacRegistry {
      */
     public void save(boolean synchronous) {
         if (!writable) return;
-        if (!dirty && dataFile.isFile()) return;
+        if (!dirty && snapshotWritten == snapshotsTaken && dataFile.isFile()) return;
         // A slow disk must never queue a second write against the same files.
-        // Leaving the registry dirty lets the next periodic save retry.
+        // The next periodic save tries again. A synchronous one never skips: the
+        // write in progress may hold an older state, or never start.
         if (!synchronous && writeInProgress) return;
         YamlConfiguration configuration = snapshot();
-
-        dirty = false;
         if (!backUpBeforeUpgradeSave()) {
             dirty = true;
             return;
         }
+        dirty = false;
+        long number = ++snapshotsTaken;
         if (synchronous || !host.isEnabled()) {
-            if (!writeSnapshot(configuration)) dirty = true;
+            writeSnapshot(configuration, number);
             return;
         }
         writeInProgress = true;
-        host.runAsync(() -> {
-            boolean written;
-            try {
-                written = writeSnapshot(configuration);
-            } finally {
-                writeInProgress = false;
-            }
-            if (!written && host.isEnabled()) {
+        try {
+            host.runAsync(() -> {
                 try {
-                    host.runSync(() -> dirty = true);
-                } catch (IllegalStateException disabling) {
-                    // The plugin shut down mid-write; onDisable already saved.
+                    writeSnapshot(configuration, number);
+                } finally {
+                    writeInProgress = false;
                 }
-            }
-        });
+            });
+        } catch (IllegalStateException | IllegalPluginAccessException disabling) {
+            writeInProgress = false;
+            writeSnapshot(configuration, number);
+        }
     }
 
     /**
@@ -582,10 +586,11 @@ public final class HvacRegistry {
     /**
      * Dumps and atomically replaces hvac.yml. Safe off the main thread: the
      * snapshot is built from freshly allocated maps that nothing else mutates.
+     * An older snapshot never replaces a newer one.
      */
-    private boolean writeSnapshot(YamlConfiguration configuration) {
+    private void writeSnapshot(YamlConfiguration configuration, long number) {
         synchronized (writeLock) {
-            return replaceDataFile(configuration);
+            if (number > snapshotWritten && replaceDataFile(configuration)) snapshotWritten = number;
         }
     }
 
@@ -1500,7 +1505,7 @@ public final class HvacRegistry {
      * break event (an explosion, a piston), which events otherwise handle.
      */
     public PruneResult pruneMissingLoadedDevices(int slice, int slices) {
-        java.util.function.Predicate<BlockKey> mine = slices <= 1 ? key -> true
+        Predicate<BlockKey> mine = slices <= 1 ? key -> true
                 : key -> Math.floorMod(key.hashCode(), slices) == slice;
         Set<SystemId> invalidated = new HashSet<>();
         int removed = 0;
@@ -1563,7 +1568,7 @@ public final class HvacRegistry {
     }
 
     private <T> int pruneSigns(Iterator<T> iterator, Function<T, BlockKey> positionOf,
-                               java.util.function.Predicate<BlockKey> mine) {
+                               Predicate<BlockKey> mine) {
         int removed = 0;
         while (iterator.hasNext()) {
             T value = iterator.next();
@@ -1578,7 +1583,7 @@ public final class HvacRegistry {
     }
 
     private static void pruneUnits(Iterator<? extends ClimateUnit> iterator, List<ClimateUnit> removed,
-                                   java.util.function.Predicate<BlockKey> mine) {
+                                   Predicate<BlockKey> mine) {
         while (iterator.hasNext()) {
             ClimateUnit value = iterator.next();
             if (!mine.test(value.position()) || unitIntact(value)) continue;
@@ -1599,7 +1604,7 @@ public final class HvacRegistry {
                 && value.extraBlocks().stream().allMatch(extra -> blockIs(extra, type -> type == value.extraMaterial()));
     }
 
-    private static boolean blockIs(BlockKey position, java.util.function.Predicate<Material> expected) {
+    private static boolean blockIs(BlockKey position, Predicate<Material> expected) {
         if (!position.isChunkLoaded()) return true;
         var location = position.location();
         return location != null && expected.test(location.getBlock().getType());

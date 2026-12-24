@@ -4,6 +4,7 @@ import org.bukkit.Material;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.github.blade.hvac.lang.Lang;
 
 /**
  * The tower a weather station's sign hangs on (BETA 1.0), from the bottom up:
@@ -19,7 +20,7 @@ public final class StationShape {
 
         private final String description;
         Part(String description) { this.description = description; }
-        public String description() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.station-part", name())); }
+        public String description() { return Lang.text(Lang.key("device.station-part", name())); }
     }
 
     /**

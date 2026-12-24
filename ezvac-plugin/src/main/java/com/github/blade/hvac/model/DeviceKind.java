@@ -3,6 +3,7 @@ package com.github.blade.hvac.model;
 import org.bukkit.Material;
 
 import java.util.Locale;
+import com.github.blade.hvac.lang.Lang;
 
 /**
  * The kinds of device that change the climate, which /hvac quicksettings can
@@ -38,8 +39,8 @@ public enum DeviceKind {
 
     /** As written in config.yml's {@code devices.disabled}. */
     public String configName() { return configName; }
-    public String displayName() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.kind", name()) + ".one"); }
-    public String plural() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.kind", name()) + ".many"); }
+    public String displayName() { return Lang.text(Lang.key("device.kind", name()) + ".one"); }
+    public String plural() { return Lang.text(Lang.key("device.kind", name()) + ".many"); }
     public Material icon() { return icon; }
 
     public static DeviceKind of(EquipmentType type) {
@@ -77,6 +78,6 @@ public enum DeviceKind {
 
     /** What /hvac create says while this kind is switched off. */
     public String refusal() {
-        return com.github.blade.hvac.lang.Lang.text("device.refusal", com.github.blade.hvac.lang.Lang.arg("kinds", plural()));
+        return Lang.text("device.refusal", Lang.arg("kinds", plural()));
     }
 }

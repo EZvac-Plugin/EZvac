@@ -1,7 +1,9 @@
 package com.github.blade.hvac.service;
 
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -14,8 +16,11 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BiConsumer;
+import com.github.blade.hvac.lang.Lang;
 
 /**
  * Backups of the registry (BETA 1.0), in plugins/EZvac/backups: one made
@@ -95,10 +100,10 @@ public final class RegistryBackups {
 
     /** "Every 24 hours", "Every week" or "Off". */
     public static String describe(int hours) {
-        if (hours == 0) return com.github.blade.hvac.lang.Lang.text("menu.qs.interval.off");
-        if (hours == 168) return com.github.blade.hvac.lang.Lang.text("menu.qs.interval.every-week");
-        return com.github.blade.hvac.lang.Lang.text("menu.qs.interval.every-hours",
-                com.github.blade.hvac.lang.Lang.arg("hours", hours));
+        if (hours == 0) return Lang.text("menu.qs.interval.off");
+        if (hours == 168) return Lang.text("menu.qs.interval.every-week");
+        return Lang.text("menu.qs.interval.every-hours",
+                Lang.arg("hours", hours));
     }
 
     /**
@@ -118,7 +123,7 @@ public final class RegistryBackups {
                 plugin.getLogger().warning("The automatic registry backup failed (" + failure + "); trying again"
                         + " in a minute.");
             else plugin.getLogger().info("Backed up the registry: backups/" + name + " (automatic, "
-                    + describe(hours).toLowerCase(java.util.Locale.ROOT) + ").");
+                    + describe(hours).toLowerCase(Locale.ROOT) + ").");
         });
     }
 
@@ -135,7 +140,7 @@ public final class RegistryBackups {
         File target = new File(folder, name("hvac", stamp, auto));
         File seasonsTarget = new File(folder, name("seasons", stamp, auto));
         writing = true;
-        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+        Runnable write = () -> {
             String failure = null;
             try {
                 Files.createDirectories(folder.toPath());
@@ -153,10 +158,16 @@ public final class RegistryBackups {
             try {
                 plugin.getServer().getScheduler().runTask(plugin,
                         () -> done.accept(why == null ? target.getName() : null, why));
-            } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException disabling) {
+            } catch (IllegalStateException | IllegalPluginAccessException disabling) {
                 // EZvac is stopping; the file is written either way.
             }
-        });
+        };
+        try {
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, write);
+        } catch (IllegalStateException | IllegalPluginAccessException disabling) {
+            writing = false;
+            done.accept(null, "EZvac is stopping");
+        }
     }
 
     /** Off the main thread: to a temporary file first, so a backup is never half-written. */
@@ -173,7 +184,7 @@ public final class RegistryBackups {
         YamlConfiguration check = new YamlConfiguration();
         try {
             check.load(target);
-        } catch (org.bukkit.configuration.InvalidConfigurationException unreadable) {
+        } catch (InvalidConfigurationException unreadable) {
             throw new IOException("the backup did not read back: " + unreadable.getMessage());
         }
     }
@@ -215,7 +226,7 @@ public final class RegistryBackups {
         List<String> all = new ArrayList<>(backups(names, false));
         all.addAll(backups(names, true));
         all.sort(RegistryBackups::byStamp);
-        java.util.Collections.reverse(all);
+        Collections.reverse(all);
         return all;
     }
 

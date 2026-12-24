@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import com.github.blade.hvac.lang.Lang;
 
 /**
  * Independent point sensor; its reading is determined only by its block
@@ -16,7 +17,7 @@ public record Thermometer(BlockKey position, String label, Reads reads) {
 
         private final String displayName;
         Reads(String displayName) { this.displayName = displayName; }
-        public String displayName() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.instrument", name())); }
+        public String displayName() { return Lang.text(Lang.key("device.instrument", name())); }
 
         /** Missing means a thermometer: every sensor before 2.0 was one. */
         static Reads parse(Object value) {

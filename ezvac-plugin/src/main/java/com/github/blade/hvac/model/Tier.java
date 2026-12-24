@@ -1,6 +1,7 @@
 package com.github.blade.hvac.model;
 
 import java.util.Locale;
+import com.github.blade.hvac.lang.Lang;
 
 /**
  * Equipment tiers (3.1), shown as stars: the three kinds of real HVAC
@@ -28,7 +29,7 @@ public enum Tier {
 
     /** "Variable-speed"; a variable furnace or boiler is "Modulating". */
     public String displayName(EquipmentType type) {
-        return com.github.blade.hvac.lang.Lang.text(this == VARIABLE && type.fixedSpeed() ? "device.tier.modulating" : com.github.blade.hvac.lang.Lang.key("device.tier", name()));
+        return Lang.text(this == VARIABLE && type.fixedSpeed() ? "device.tier.modulating" : Lang.key("device.tier", name()));
     }
 
     /** "★★☆" for two-stage, with the server's own glyphs. */

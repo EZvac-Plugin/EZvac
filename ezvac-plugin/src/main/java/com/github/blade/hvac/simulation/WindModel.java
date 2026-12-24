@@ -1,6 +1,7 @@
 package com.github.blade.hvac.simulation;
 
 import com.github.blade.hvac.config.WindSettings;
+import com.github.blade.hvac.lang.Lang;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -32,7 +33,7 @@ public final class WindModel {
         CALM, BREEZY, WINDY, GALE;
 
         public String displayName() {
-            return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("wind.level", name()));
+            return Lang.text(Lang.key("wind.level", name()));
         }
 
         /** {@code gale}, {@code Windy}; null when it names no level. */

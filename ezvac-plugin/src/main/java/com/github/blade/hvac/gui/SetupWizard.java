@@ -30,6 +30,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -565,7 +566,7 @@ public final class SetupWizard implements Listener {
         meta.displayName(name.decoration(TextDecoration.ITALIC, false));
         meta.lore(lore);
         if (glint) meta.setEnchantmentGlintOverride(true);
-        meta.addItemFlags(org.bukkit.inventory.ItemFlag.values());
+        meta.addItemFlags(ItemFlag.values());
         stack.setItemMeta(meta);
         return stack;
     }

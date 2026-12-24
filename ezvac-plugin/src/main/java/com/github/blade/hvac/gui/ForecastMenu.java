@@ -20,6 +20,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -68,11 +69,11 @@ public final class ForecastMenu implements Listener {
         final Kind kind;
         final List<WeatherStation> stations;
         /** Where the player stood when it opened, for the distances. */
-        final org.bukkit.Location from;
+        final Location from;
         WeatherStation selected;
         Inventory inventory;
 
-        Menu(Kind kind, List<WeatherStation> stations, WeatherStation selected, org.bukkit.Location from) {
+        Menu(Kind kind, List<WeatherStation> stations, WeatherStation selected, Location from) {
             this.kind = kind;
             this.stations = stations;
             this.selected = selected;
@@ -180,7 +181,7 @@ public final class ForecastMenu implements Listener {
                 lore.add(gray(Lang.text("menu.forecast.pollen", arg("level",
                         AirQualityIndex.PollenLevel.of(day.pollen(), air.pollenLevels()).displayName()))));
             if (!day.note().isEmpty())
-                lore.add(Component.text(com.github.blade.hvac.service.StationText.note(day.note()), NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
+                lore.add(Component.text(StationText.note(day.note()), NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
             String season = null;
             int dayOfSeason = 0;
             if (seasons != null && seasons.tracks(station.position().worldId())) {
