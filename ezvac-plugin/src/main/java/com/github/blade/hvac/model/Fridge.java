@@ -2,6 +2,7 @@ package com.github.blade.hvac.model;
 
 import com.github.blade.hvac.config.RefrigerationSettings;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -65,7 +66,7 @@ public final class Fridge extends Refrigerator {
 
     public static Fridge fromMap(Map<String, Object> map) {
         Saved saved = Saved.read(map, "Fridge", 37);
-        List<BlockKey> upper = new java.util.ArrayList<>();
+        List<BlockKey> upper = new ArrayList<>();
         for (int n = 2; n <= MOST_BARRELS && map.containsKey("barrel" + n + "X"); n++)
             upper.add(BlockKey.read(map, "barrel" + n));
         return new Fridge(saved.position(), saved.unit(), saved.barrel(), upper, saved.label(), saved.setpoint(),

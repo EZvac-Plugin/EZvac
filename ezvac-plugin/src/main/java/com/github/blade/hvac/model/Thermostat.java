@@ -9,9 +9,14 @@ import com.github.blade.hvac.simulation.Precipitation;
 import com.github.blade.hvac.simulation.ThermalModel;
 import com.github.blade.hvac.simulation.WindModel;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import org.bukkit.Material;
+import org.bukkit.Tag;
 
 /** Persistent state for one sign-based thermostat/controller. */
 public final class Thermostat {
@@ -90,7 +95,7 @@ public final class Thermostat {
      */
     private double runStartF = Double.NaN;
     /** What its system needs someone to look at (BETA 1.0 Pilot 2); worked out each cycle, never saved. */
-    private java.util.Set<Attention> attention = java.util.EnumSet.noneOf(Attention.class);
+    private Set<Attention> attention = EnumSet.noneOf(Attention.class);
 
     /** A temperate biome's downfall, used until the thermostat's chunk is first sampled. */
     public static final double DEFAULT_DOWNFALL = 0.4;
@@ -150,13 +155,13 @@ public final class Thermostat {
     /** The profile it holds for its system; use HvacRegistry.profileFor for the system's, panel or not. */
     public OperatingProfile profile() { return profile; }
     /** Only HvacRegistry sets it, as it hands the profile between a thermostat and a panel. */
-    public void setProfile(OperatingProfile profile) { this.profile = java.util.Objects.requireNonNull(profile, "profile"); }
+    public void setProfile(OperatingProfile profile) { this.profile = Objects.requireNonNull(profile, "profile"); }
     public boolean mini() { return mini; }
     public void setMini(boolean mini) { this.mini = mini; }
 
     /** The block a thermostat stands on: a sign, or a button for a mini thermostat (BETA 1.0 Pilot 2). */
-    public static boolean standsOn(org.bukkit.Material type, boolean mini) {
-        return mini ? org.bukkit.Tag.BUTTONS.isTagged(type) : org.bukkit.Tag.ALL_SIGNS.isTagged(type);
+    public static boolean standsOn(Material type, boolean mini) {
+        return mini ? Tag.BUTTONS.isTagged(type) : Tag.ALL_SIGNS.isTagged(type);
     }
 
     /**
@@ -175,10 +180,10 @@ public final class Thermostat {
         return Math.max(0.0, Math.min(1.0, (roomF - startF) / distance));
     }
     /** What its system needs someone to look at, in {@link Attention}'s order; empty when all is well. */
-    public java.util.Set<Attention> attention() { return java.util.Collections.unmodifiableSet(attention); }
-    public void setAttention(java.util.Set<Attention> attention) {
-        this.attention = attention.isEmpty() ? java.util.EnumSet.noneOf(Attention.class)
-                : java.util.EnumSet.copyOf(attention);
+    public Set<Attention> attention() { return Collections.unmodifiableSet(attention); }
+    public void setAttention(Set<Attention> attention) {
+        this.attention = attention.isEmpty() ? EnumSet.noneOf(Attention.class)
+                : EnumSet.copyOf(attention);
     }
     public double outdoorNoonF() { return outdoorNoonF; }
     public double outdoorMidnightF() { return outdoorMidnightF; }

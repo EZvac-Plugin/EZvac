@@ -115,16 +115,16 @@ public final class HvacController {
         return shape == null || shape.owned() <= 0 ? null : shape;
     }
 
-    /**
-     * How a system measures up for a mode (BETA 1.0), or null with building
-     * size off or before it is mapped.
-     */
     /** A system's profile, from its panel or its thermostat (BETA 1.0 Pilot 2), for API views. */
     public OperatingProfile profileFor(SystemId system) {
         return registry.profileFor(system);
     }
 
-    /** A system's sizing in a mode, on the profile it runs (BETA 1.0 Pilot 2: Eco counts for less). */
+    /**
+     * How a system measures up for a mode, on the profile it runs (BETA 1.0
+     * Pilot 2: Eco counts for less), or null with building size off or before
+     * it is mapped.
+     */
     public SizingModel.Assessment assess(SystemId system, OperatingMode mode) {
         return assess(system, mode, registry.profileFor(system));
     }
@@ -587,11 +587,6 @@ public final class HvacController {
         return registry.ownedOutputs();
     }
 
-    /**
-     * getState() snapshots the whole sign tile entity, text included, and this
-     * runs several times per equipment unit per cycle. The material tag answers
-     * the same question - verified equivalent for every block material.
-     */
     /**
      * Whether a thermostat is there to control its system: standing on its
      * block, or in an unloaded chunk where nothing can have broken it, while

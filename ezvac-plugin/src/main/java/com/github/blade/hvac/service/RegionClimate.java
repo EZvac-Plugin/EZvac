@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.ToDoubleFunction;
 
 /**
  * The climate of a world at a large scale (BETA 1.0 Pilot 3): which climate
@@ -73,7 +74,7 @@ public final class RegionClimate {
         failed.remove(world.getUID());
     }
 
-    private double blended(World world, double x, double z, java.util.function.ToDoubleFunction<Cell> value) {
+    private double blended(World world, double x, double z, ToDoubleFunction<Cell> value) {
         double u = x / CELL - 0.5, v = z / CELL - 0.5;
         int i = (int) Math.floor(u), j = (int) Math.floor(v);
         double fu = u - i, fv = v - j;

@@ -39,7 +39,7 @@ air goes around corners and through doorways but not through walls.
 - Open space and passable blocks carry air.
 - Solid blocks and liquids stop it.
 - Doors and trapdoors pass air when open and stop it when closed.
-- Carpets (wool and moss) pass air, so a carpeted floor is still part of the
+- Carpets (wool, moss and pale moss) pass air, so a carpeted floor is still part of the
   room.
 
 When you open a door or break a wall, the system's airflow updates about a

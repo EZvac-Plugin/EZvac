@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -95,7 +96,7 @@ public final class AddonCatalogue {
     private static Entry entry(JsonObject object) {
         String id = text(object, "id"), plugin = text(object, "plugin"), main = text(object, "main");
         String repository = text(object, "repository");
-        if (!NAME.matcher(id).matches() || !id.equals(id.toLowerCase(java.util.Locale.ROOT))) return null;
+        if (!NAME.matcher(id).matches() || !id.equals(id.toLowerCase(Locale.ROOT))) return null;
         if (!NAME.matcher(plugin).matches() || !NAME.matcher(repository).matches()) return null;
         if (repository.equals(".") || repository.equals("..") || !CLASS.matcher(main).matches()) return null;
         String name = clean(text(object, "name"), 40);
@@ -114,7 +115,6 @@ public final class AddonCatalogue {
                 ? value.getAsString().trim() : "";
     }
 
-    /** Text safe to show: no colour codes or control characters, and no longer than {@code most}. */
     /**
      * The longest description shown, in characters: well past any real one, so
      * nothing is cut short, but a broken or hostile one can't fill the menu.

@@ -1,6 +1,7 @@
 package com.github.blade.hvac.simulation;
 
 import java.util.Locale;
+import com.github.blade.hvac.lang.Lang;
 
 /**
  * The yearly cycle (2.1). Seasons only move the temperature
@@ -20,7 +21,7 @@ public final class Seasons {
         SPRING, SUMMER, AUTUMN, WINTER;
 
         public String displayName() {
-            return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("season", name()));
+            return Lang.text(Lang.key("season", name()));
         }
 
         public Season next() { return values()[(ordinal() + 1) % 4]; }

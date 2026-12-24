@@ -5,6 +5,7 @@ import com.github.blade.hvac.model.*;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -25,6 +26,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.Openable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Event-invalidated, tick-budgeted airflow maps for registered vent systems. */
 public final class AirflowService {
@@ -809,15 +811,14 @@ public final class AirflowService {
         return block.isPassable();
     }
 
+    /** Newer than the 1.21.1 API EZvac is built with, so found by name; null on servers without it. */
+    private static final Material PALE_MOSS_CARPET = Material.matchMaterial("PALE_MOSS_CARPET");
+
     static boolean isCarpet(Material type) {
-        return Tag.WOOL_CARPETS.isTagged(type) || type == Material.MOSS_CARPET;
+        return Tag.WOOL_CARPETS.isTagged(type) || type == Material.MOSS_CARPET
+                || PALE_MOSS_CARPET != null && type == PALE_MOSS_CARPET;
     }
 
-    /**
-     * Materials whose block data can be Openable. Barrels are included because
-     * Bukkit models their lid as Openable, and the original walk treated an
-     * open barrel as a path; keeping it preserves that behaviour exactly.
-     */
     /**
      * Water systems traverse water and nothing else. Checking the material
      * alone keeps this cheaper than the air walk: no block data is allocated,
@@ -827,6 +828,11 @@ public final class AirflowService {
         return block.getType() == Material.WATER;
     }
 
+    /**
+     * Materials whose block data can be Openable. Barrels are included because
+     * Bukkit models their lid as Openable, and the original walk treated an
+     * open barrel as a path; keeping it preserves that behaviour exactly.
+     */
     private static boolean isOpenable(Material type) {
         return Tag.TRAPDOORS.isTagged(type) || Tag.DOORS.isTagged(type)
                 || Tag.FENCE_GATES.isTagged(type) || type == Material.BARREL;
@@ -993,8 +999,8 @@ public final class AirflowService {
      * own (BETA 1.0 Pilot 4), packed like the airflow maps: those burn
      * indoors, so they put no smoke into the outdoor air.
      */
-    public it.unimi.dsi.fastutil.longs.LongOpenHashSet roomSmokeCells(java.util.UUID worldId) {
-        it.unimi.dsi.fastutil.longs.LongOpenHashSet cells = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    public LongOpenHashSet roomSmokeCells(java.util.UUID worldId) {
+        LongOpenHashSet cells = new LongOpenHashSet();
         for (Map.Entry<AirflowTarget, long[]> entry : smoke.entrySet()) {
             java.util.UUID world = switch (entry.getKey()) {
                 case SystemId system -> system.worldId();
@@ -1387,7 +1393,7 @@ public final class AirflowService {
     private record CachedSpace(Long2ByteMap map, Raw raw, Space space) {}
 
     // Concurrent: the API's systemSpace() reaches it too, and an addon may ask from its own thread.
-    private final Map<SystemId, CachedSpace> spaces = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<SystemId, CachedSpace> spaces = new ConcurrentHashMap<>();
 
     public Space space(SystemId system) {
         Long2ByteMap map = completed.get(system);
@@ -1404,7 +1410,7 @@ public final class AirflowService {
     }
 
     private static Space workOutSpace(Long2ByteMap map, Raw raw) {
-        it.unimi.dsi.fastutil.longs.LongArrayList edge = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        LongArrayList edge = new LongArrayList();
         for (long key : map.keySet()) {
             int x = unpackX(key), y = unpackY(key), z = unpackZ(key);
             if (!map.containsKey(pack(x + 1, y, z)) || !map.containsKey(pack(x - 1, y, z))

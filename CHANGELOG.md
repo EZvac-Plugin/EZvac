@@ -2,6 +2,35 @@
 
 All notable changes to EZvac are recorded here.
 
+## Unreleased
+
+A look through the whole plugin for bugs and slow spots. The save is
+unchanged (format 8), and so is the API.
+
+### Fixed
+
+- **Stopping the server always saves the latest state.** A save still being
+  written in the background when the server stopped could be skipped, or
+  finish late and replace newer data with older. A background save that
+  fails is also tried again, even if nothing changed since.
+- **Pale moss carpets let air through,** like wool and moss carpets.
+- **Clicking a settings panel's sign fires `DeviceControlEvent`,** as its
+  screen buttons and the menus already did, so addons that protect devices
+  now cover it too.
+- **"Last changed by" in `/hvac info` counts menus and sign clicks.** It only
+  knew about plugins and screen buttons, so after a change from a menu it
+  still named whoever came before.
+- **A humidity unit's screen buttons no longer get stuck** when the
+  `presets` in `config.yml` are more than 5% apart. They
+  step by five between the lowest and highest, as the menu does.
+- The notice that another scoreboard hides the sidebar, and the one about
+  addon updates, can now be translated.
+
+### Changed
+
+- **The regular save no longer shares a tick with a simulation cycle** and
+  a full redraw of the screens. It comes half a cycle later.
+
 ## BETA 1.2
 
 **For addons: let players build without op.** EZvac itself plays the same:

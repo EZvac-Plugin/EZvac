@@ -1,5 +1,6 @@
 package com.github.blade.hvac.update;
 
+import com.github.blade.hvac.lang.Lang;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -7,6 +8,7 @@ import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,11 +31,11 @@ public final class UpdateCheck {
 
         Channel(String displayName) { this.displayName = displayName; }
 
-        public String displayName() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("update.channel", name())); }
+        public String displayName() { return Lang.text(Lang.key("update.channel", name())); }
 
         /** {@code updates.channel}: stable or pilot, or auto (and anything else) for the running build's. */
         public static Channel of(String setting, ReleaseVersion running) {
-            String value = setting == null ? "" : setting.trim().toLowerCase(java.util.Locale.ROOT);
+            String value = setting == null ? "" : setting.trim().toLowerCase(Locale.ROOT);
             if (value.equals("stable")) return STABLE;
             if (value.equals("pilot")) return PILOT;
             return running != null && running.isPilot() ? PILOT : STABLE;

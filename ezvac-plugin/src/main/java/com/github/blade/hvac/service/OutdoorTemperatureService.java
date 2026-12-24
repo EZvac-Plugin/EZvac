@@ -12,6 +12,7 @@ import com.github.blade.hvac.simulation.Precipitation;
 import com.github.blade.hvac.simulation.Psychrometrics;
 import com.github.blade.hvac.simulation.Seasons;
 import com.github.blade.hvac.simulation.SnowEdge;
+import com.github.blade.hvac.simulation.Sunshine;
 import com.github.blade.hvac.simulation.ThermalModel;
 import com.github.blade.hvac.simulation.WeatherModel;
 import com.github.blade.hvac.simulation.WindModel;
@@ -33,6 +34,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The outdoors at any spot, never force-loading chunks. From 2.1 the climate
@@ -266,15 +268,10 @@ public final class OutdoorTemperatureService {
         return plume == AirQualityModel.Air.NONE ? air : air.plus(plume);
     }
 
-    /**
-     * The weather word for a spot: what its weather brings, rain or snow by
-     * the air there (BETA 1.0 Pilot 4; before, the kind its surroundings
-     * mostly get in vanilla).
-     */
     /** What decides whether EZvac's own rain and snow are shown in a world (API 1.11); nowhere until set. */
-    private java.util.function.Predicate<World> shown = world -> false;
+    private Predicate<World> shown = world -> false;
 
-    public void setWeatherShown(java.util.function.Predicate<World> shown) {
+    public void setWeatherShown(Predicate<World> shown) {
         this.shown = Objects.requireNonNull(shown, "shown");
     }
 
@@ -307,6 +304,11 @@ public final class OutdoorTemperatureService {
         return precipitationAt(block, climateOf(block, block.getBiome()));
     }
 
+    /**
+     * The weather word for a spot: what its weather brings, rain or snow by
+     * the air there (BETA 1.0 Pilot 4; before, the kind its surroundings
+     * mostly get in vanilla).
+     */
     private String weatherWord(World world, double x, double y, double z) {
         if (!climate.weather().enabled() || world == null) return "";
         WeatherModel.Conditions conditions = conditions(world);
@@ -473,7 +475,7 @@ public final class OutdoorTemperatureService {
         boolean direct = y > world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING);
         WeatherModel.Conditions conditions = conditions(world);
         double season = seasons == null ? 0.0 : seasons.airFactor(world.getUID());
-        return com.github.blade.hvac.simulation.Sunshine.absorbedWm2(world.getTime(), season,
+        return Sunshine.absorbedWm2(world.getTime(), season,
                 conditions.wetness(), conditions.storm(), direct, skyLight, strength);
     }
 

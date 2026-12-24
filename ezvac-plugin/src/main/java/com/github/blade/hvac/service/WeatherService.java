@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Eased weather per world. Main thread only. Nothing here is saved: on
@@ -18,13 +19,13 @@ public final class WeatherService {
     private final ClimateSettings.Weather settings;
     private final Map<UUID, WeatherModel.Conditions> worlds = new HashMap<>();
     /** The share of rain spells that reach a world's dry areas now: its season's (weather.dry-rain-chance). */
-    private final java.util.function.ToDoubleFunction<World> dryRainShare;
+    private final ToDoubleFunction<World> dryRainShare;
 
     public WeatherService(ClimateSettings.Weather settings) {
         this(settings, world -> settings.dryRain().share(null));
     }
 
-    public WeatherService(ClimateSettings.Weather settings, java.util.function.ToDoubleFunction<World> dryRainShare) {
+    public WeatherService(ClimateSettings.Weather settings, ToDoubleFunction<World> dryRainShare) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.dryRainShare = Objects.requireNonNull(dryRainShare, "dryRainShare");
     }

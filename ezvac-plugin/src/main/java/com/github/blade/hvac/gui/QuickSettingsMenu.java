@@ -4,6 +4,8 @@ import com.github.blade.hvac.HvacPlugin;
 import com.github.blade.hvac.addons.AddonCatalogue;
 import com.github.blade.hvac.addons.AddonService;
 import com.github.blade.hvac.config.ServerSwitches;
+import com.github.blade.hvac.config.TemperatureUnit;
+import com.github.blade.hvac.config.WindSettings;
 import com.github.blade.hvac.model.ClimateUnit;
 import com.github.blade.hvac.model.DeviceKind;
 import com.github.blade.hvac.model.EquipmentUnit;
@@ -11,17 +13,26 @@ import com.github.blade.hvac.model.Thermostat;
 import com.github.blade.hvac.model.WeatherStation;
 import com.github.blade.hvac.service.AirflowService;
 import com.github.blade.hvac.service.DisplayService;
+import com.github.blade.hvac.service.HvacController;
 import com.github.blade.hvac.service.HvacRegistry;
 import com.github.blade.hvac.service.RegistryBackups;
+import com.github.blade.hvac.service.SeasonService;
+import com.github.blade.hvac.service.TickCost;
+import com.github.blade.hvac.service.WindService;
+import com.github.blade.hvac.service.WindText;
+import com.github.blade.hvac.simulation.Seasons;
 import com.github.blade.hvac.simulation.SizingModel;
+import com.github.blade.hvac.simulation.WindModel;
 import com.github.blade.hvac.update.UpdateCheck;
 import com.github.blade.hvac.update.UpdateNotifier;
 import com.github.blade.hvac.lang.Lang;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -33,10 +44,13 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 
 import static com.github.blade.hvac.gui.ControlMenus.click;
 import static com.github.blade.hvac.gui.ControlMenus.gray;
@@ -100,7 +114,6 @@ public final class QuickSettingsMenu implements Listener {
     static final int BUILT_IN = INSTALLED_FROM, ADDONS_FROM = INSTALLED_FROM + 1, ADDON_SLOTS = ADDONS_ROW - 1;
     /** An addon's own page: what it is, and its parts with their switches beneath. */
     static final int ADDON_INFO = 4, PARTS_FROM = 9, PARTS_ROW = 9;
-    /** The device kinds in the second row: the five sources, the three room units, weather stations; switches beneath. */
     /** The kinds as the Devices page shows them: the climate devices in a row, fridges and freezers below (Pilot 7). */
     static final DeviceKind[] DEVICE_ORDER = {DeviceKind.HEAT_PUMP, DeviceKind.AIR_CONDITIONER, DeviceKind.FURNACE,
             DeviceKind.BOILER, DeviceKind.POOL_HEAT_PUMP, DeviceKind.DEHUMIDIFIER, DeviceKind.HUMIDIFIER,
@@ -130,7 +143,7 @@ public final class QuickSettingsMenu implements Listener {
         /** On an addon's own page: its plugin's name. */
         String addon;
         /** On Seasons & wind: the world it is about. */
-        java.util.UUID world;
+        UUID world;
 
         Menu(Page page) { this.page = page; }
 
@@ -200,14 +213,14 @@ public final class QuickSettingsMenu implements Listener {
     }
 
     /** The world Seasons & wind is about: the admin's own when it has a sky, else the first that has. */
-    private java.util.UUID seasonalWorld(Player player) {
-        if (player.getWorld().getEnvironment() == org.bukkit.World.Environment.NORMAL) return player.getWorld().getUID();
-        for (org.bukkit.World world : plugin.getServer().getWorlds())
-            if (world.getEnvironment() == org.bukkit.World.Environment.NORMAL) return world.getUID();
+    private UUID seasonalWorld(Player player) {
+        if (player.getWorld().getEnvironment() == World.Environment.NORMAL) return player.getWorld().getUID();
+        for (World world : plugin.getServer().getWorlds())
+            if (world.getEnvironment() == World.Environment.NORMAL) return world.getUID();
         return null;
     }
 
-    private static Material seasonIcon(com.github.blade.hvac.simulation.Seasons.Season season) {
+    private static Material seasonIcon(Seasons.Season season) {
         return switch (season) {
             case SPRING -> Material.PINK_TULIP;
             case SUMMER -> Material.SUNFLOWER;
@@ -220,8 +233,8 @@ public final class QuickSettingsMenu implements Listener {
      * A world's calendar and today's wind (BETA 1.0 Pilot 4): what
      * /hvac season and /hvac wind set do, a click at a time.
      */
-    private void drawSeasons(Inventory inventory, java.util.UUID worldId) {
-        org.bukkit.World world = worldId == null ? null : plugin.getServer().getWorld(worldId);
+    private void drawSeasons(Inventory inventory, UUID worldId) {
+        World world = worldId == null ? null : plugin.getServer().getWorld(worldId);
         if (world == null) {
             inventory.setItem(WORLD_INFO, item(Material.BARRIER, Lang.message("menu.qs.seasons.no-world"),
                     List.of(lore("menu.qs.seasons.no-world-lore"))));
@@ -231,13 +244,13 @@ public final class QuickSettingsMenu implements Listener {
                 Lang.message("menu.qs.seasons.world", arg("world", world.getName())),
                 List.of(lore("menu.qs.seasons.world-1"), lore("menu.qs.seasons.world-2"),
                         lore("menu.qs.seasons.world-3"))));
-        com.github.blade.hvac.service.SeasonService seasons = plugin.seasons();
+        SeasonService seasons = plugin.seasons();
         if (!switches.seasons() || seasons == null || !seasons.tracks(worldId)) {
             inventory.setItem(SEASON_NOW, item(Material.OAK_SAPLING, Lang.message("menu.qs.seasons.off"),
                     List.of(lore(switches.seasons() ? "menu.qs.seasons.not-started" : "menu.qs.seasons.switch-on"))));
         } else {
             int days = seasons.settings().daysPerSeason(), day = seasons.dayOfSeason(worldId);
-            com.github.blade.hvac.simulation.Seasons.Season season = seasons.season(worldId);
+            Seasons.Season season = seasons.season(worldId);
             boolean paused = seasons.paused(worldId);
             inventory.setItem(SEASON_NOW, item(seasonIcon(season), Lang.message("menu.qs.seasons.now",
                             arg("season", Lang.text("command.season.day", arg("season", season.displayName()),
@@ -256,41 +269,41 @@ public final class QuickSettingsMenu implements Listener {
                     Lang.message(paused ? "menu.qs.seasons.resume" : "menu.qs.seasons.pause"),
                     List.of(lore(paused ? "menu.qs.seasons.resume-lore" : "menu.qs.seasons.pause-lore"))));
         }
-        com.github.blade.hvac.service.WindService wind = plugin.outdoor().wind();
-        if (!switches.wind() || wind == null || !com.github.blade.hvac.service.WindService.hasWind(world)) {
+        WindService wind = plugin.outdoor().wind();
+        if (!switches.wind() || wind == null || !WindService.hasWind(world)) {
             inventory.setItem(WIND_NOW, item(Material.FEATHER, Lang.message("menu.qs.wind.off"),
                     List.of(lore("menu.qs.wind.switch-on"))));
             return;
         }
-        com.github.blade.hvac.simulation.WindModel.Day today = wind.day(world);
+        WindModel.Day today = wind.day(world);
         boolean held = wind.held(world);
-        com.github.blade.hvac.simulation.WindModel.Level next = nextWind(held ? today.level() : null);
+        WindModel.Level next = nextWind(held ? today.level() : null);
         inventory.setItem(WIND_NOW, item(Material.FEATHER, Lang.message("menu.qs.wind.today",
                         arg("level", today.level().displayName())),
-                List.of(lore("menu.qs.wind.about", arg("speed", com.github.blade.hvac.service.WindText.speed(today.meanMs(),
-                                com.github.blade.hvac.service.WindText.units(wind.settings(), plugin.settings().units())))),
+                List.of(lore("menu.qs.wind.about", arg("speed", WindText.speed(today.meanMs(),
+                                WindText.units(wind.settings(), plugin.settings().units())))),
                         lore(held ? "menu.qs.wind.held" : "menu.qs.wind.as-it-would"),
                         lore("menu.qs.click-for", arg("next", next == null ? Lang.text("menu.qs.wind.as-it-would-blow")
                                 : next.displayName())))));
     }
 
     /** What a click on the wind sets: calm, breezy, windy, gale, then back to as it would blow (null). */
-    static com.github.blade.hvac.simulation.WindModel.Level nextWind(com.github.blade.hvac.simulation.WindModel.Level held) {
-        if (held == null) return com.github.blade.hvac.simulation.WindModel.Level.CALM;
-        com.github.blade.hvac.simulation.WindModel.Level[] levels = com.github.blade.hvac.simulation.WindModel.Level.values();
+    static WindModel.Level nextWind(WindModel.Level held) {
+        if (held == null) return WindModel.Level.CALM;
+        WindModel.Level[] levels = WindModel.Level.values();
         return held.ordinal() + 1 < levels.length ? levels[held.ordinal() + 1] : null;
     }
 
-    private void clickSeasons(Player player, int slot, java.util.UUID worldId) {
-        org.bukkit.World world = worldId == null ? null : plugin.getServer().getWorld(worldId);
+    private void clickSeasons(Player player, int slot, UUID worldId) {
+        World world = worldId == null ? null : plugin.getServer().getWorld(worldId);
         if (world == null) return;
         if (slot == WIND_NOW) {
-            com.github.blade.hvac.service.WindService wind = plugin.outdoor().wind();
-            if (!switches.wind() || wind == null || !com.github.blade.hvac.service.WindService.hasWind(world)) {
+            WindService wind = plugin.outdoor().wind();
+            if (!switches.wind() || wind == null || !WindService.hasWind(world)) {
                 click(player, false);
                 return;
             }
-            com.github.blade.hvac.simulation.WindModel.Level next = nextWind(wind.held(world) ? wind.day(world).level() : null);
+            WindModel.Level next = nextWind(wind.held(world) ? wind.day(world).level() : null);
             wind.hold(world, next);
             click(player, true);
             logChange(player, next == null ? "let the wind in " + world.getName() + " blow as it would"
@@ -299,7 +312,7 @@ public final class QuickSettingsMenu implements Listener {
             displays.refreshAll(true);
             return;
         }
-        com.github.blade.hvac.service.SeasonService seasons = plugin.seasons();
+        SeasonService seasons = plugin.seasons();
         if (!switches.seasons() || seasons == null || !seasons.tracks(worldId)) {
             if (slot >= SEASON_NOW && slot <= PAUSE) click(player, false);
             return;
@@ -334,15 +347,15 @@ public final class QuickSettingsMenu implements Listener {
 
     /** How readings are shown, and whether devices are heard (BETA 1.0 Pilot 4). */
     private void drawDisplay(Inventory inventory) {
-        com.github.blade.hvac.config.TemperatureUnit unit = plugin.settings().units();
-        boolean fahrenheit = unit == com.github.blade.hvac.config.TemperatureUnit.F;
+        TemperatureUnit unit = plugin.settings().units();
+        boolean fahrenheit = unit == TemperatureUnit.F;
         inventory.setItem(UNITS, item(fahrenheit ? Material.MAGMA_CREAM : Material.SNOWBALL,
                 Lang.message("menu.qs.display.units", arg("unit", unit.name())),
                 List.of(lore("menu.qs.display.units-1"), lore("menu.qs.display.units-2"),
                         lore("menu.qs.click-for", arg("next", "°" + (fahrenheit ? "C" : "F"))))));
-        com.github.blade.hvac.service.WindService wind = plugin.outdoor().wind();
-        com.github.blade.hvac.config.WindSettings.Units speeds = wind == null
-                ? com.github.blade.hvac.config.WindSettings.Units.AUTO : wind.settings().units();
+        WindService wind = plugin.outdoor().wind();
+        WindSettings.Units speeds = wind == null
+                ? WindSettings.Units.AUTO : wind.settings().units();
         inventory.setItem(WIND_UNITS, item(Material.FEATHER,
                 Lang.message("menu.qs.display.wind-units", arg("units", speeds.displayName())),
                 List.of(lore("menu.qs.display.wind-units-auto"),
@@ -353,26 +366,26 @@ public final class QuickSettingsMenu implements Listener {
 
     }
 
-    static com.github.blade.hvac.config.WindSettings.Units nextWindUnits(com.github.blade.hvac.config.WindSettings.Units now) {
-        com.github.blade.hvac.config.WindSettings.Units[] all = com.github.blade.hvac.config.WindSettings.Units.values();
+    static WindSettings.Units nextWindUnits(WindSettings.Units now) {
+        WindSettings.Units[] all = WindSettings.Units.values();
         return all[(now.ordinal() + 1) % all.length];
     }
 
     private void clickDisplay(Player player, int slot) {
         int at = switchedAt(slot);
         if (slot == UNITS) {
-            com.github.blade.hvac.config.TemperatureUnit next = plugin.settings().units()
-                    == com.github.blade.hvac.config.TemperatureUnit.F ? com.github.blade.hvac.config.TemperatureUnit.C
-                    : com.github.blade.hvac.config.TemperatureUnit.F;
+            TemperatureUnit next = plugin.settings().units()
+                    == TemperatureUnit.F ? TemperatureUnit.C
+                    : TemperatureUnit.F;
             switches.setUnits(next);
             logChange(player, "set temperatures to °" + next.name());
         } else if (slot == WIND_UNITS) {
-            com.github.blade.hvac.service.WindService wind = plugin.outdoor().wind();
+            WindService wind = plugin.outdoor().wind();
             if (wind == null) {
                 click(player, false);
                 return;
             }
-            com.github.blade.hvac.config.WindSettings.Units next = nextWindUnits(wind.settings().units());
+            WindSettings.Units next = nextWindUnits(wind.settings().units());
             switches.setWindUnits(next);
             logChange(player, "set wind speeds to " + next.displayName());
         } else if (at == SOUNDS) {
@@ -542,7 +555,7 @@ public final class QuickSettingsMenu implements Listener {
     }
 
     private void drawMain(Inventory inventory) {
-        long off = java.util.Arrays.stream(DeviceKind.values()).filter(switches::isOff).count();
+        long off = Arrays.stream(DeviceKind.values()).filter(switches::isOff).count();
         inventory.setItem(DEVICES, section(Material.DISPENSER, Lang.text("menu.qs.main.devices"),
                 off == 0 ? Lang.text("menu.qs.main.devices-all-on") : Lang.text("menu.qs.main.devices-off", arg("count", off)),
                 Lang.text("menu.qs.main.devices-what")));
@@ -554,14 +567,14 @@ public final class QuickSettingsMenu implements Listener {
         inventory.setItem(BACKUPS, section(Material.CHEST, Lang.text("menu.qs.main.backups"),
                 Lang.text("menu.qs.main.automatic", arg("interval", RegistryBackups.describe(backups.intervalHours()))),
                 Lang.text("menu.qs.main.backups-what")));
-        List<com.github.blade.hvac.service.TickCost.Part> cost = plugin.tickCost().lastMinute();
+        List<TickCost.Part> cost = plugin.tickCost().lastMinute();
         inventory.setItem(STATISTICS, section(Material.BOOK, Lang.text("menu.qs.main.health"),
                 cost.isEmpty() ? Lang.text("menu.qs.main.health-counts", arg("thermostats", registry.thermostats().size()),
                         arg("units", registry.equipment().size()))
                         : Lang.text("menu.qs.main.health-cost", arg("ms", String.format(Locale.US, "%.2f",
-                        com.github.blade.hvac.service.TickCost.total(cost)))),
+                        TickCost.total(cost)))),
                 Lang.text("menu.qs.main.health-what")));
-        org.bukkit.World here = plugin.getServer().getWorlds().isEmpty() ? null : plugin.getServer().getWorlds().get(0);
+        World here = plugin.getServer().getWorlds().isEmpty() ? null : plugin.getServer().getWorlds().get(0);
         inventory.setItem(SEASONS_AND_WIND, section(Material.OAK_SAPLING, Lang.text("menu.qs.main.seasons"),
                 plugin.seasons() != null && switches.seasons() && here != null && plugin.seasons().tracks(here.getUID())
                         ? Lang.text("menu.qs.main.season-in", arg("season", plugin.seasons().season(here.getUID()).displayName()),
@@ -726,14 +739,14 @@ public final class QuickSettingsMenu implements Listener {
         inventory.setItem(REFRESH, item(Material.SPYGLASS, Lang.message("menu.qs.health.refresh"),
                 List.of(lore("menu.qs.health.refresh-lore"))));
         // What each part of EZvac costs the tick, over the last minute (BETA 1.0 Pilot 4).
-        List<com.github.blade.hvac.service.TickCost.Part> cost = plugin.tickCost().lastMinute();
+        List<TickCost.Part> cost = plugin.tickCost().lastMinute();
         List<Component> lines = new ArrayList<>();
         if (cost.isEmpty()) lines.add(lore("menu.qs.health.measuring"));
         else {
-            double total = com.github.blade.hvac.service.TickCost.total(cost);
+            double total = TickCost.total(cost);
             lines.add(colored(Lang.text("menu.qs.health.of-tick", arg("ms", String.format(Locale.US, "%.2f", total))),
                     total < 5.0 ? NamedTextColor.GREEN : total < 15.0 ? NamedTextColor.GOLD : NamedTextColor.RED));
-            for (com.github.blade.hvac.service.TickCost.Part part : cost)
+            for (TickCost.Part part : cost)
                 lines.add(lore("menu.qs.health.part", arg("part", part.name()),
                         arg("ms", String.format(Locale.US, "%.3f", part.msPerTick())),
                         arg("longest", String.format(Locale.US, "%.1f", part.worstMs()))));
@@ -945,7 +958,7 @@ public final class QuickSettingsMenu implements Listener {
                     .append(Lang.message(update == null ? "menu.qs.addons.link" : "menu.qs.addons.link-update",
                             arg("addon", entry.name()), arg("version", String.valueOf(update))))
                     .append(Component.text(url, NamedTextColor.AQUA, TextDecoration.UNDERLINED)
-                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(url))));
+                            .clickEvent(ClickEvent.openUrl(url))));
         });
     }
 
@@ -1049,7 +1062,7 @@ public final class QuickSettingsMenu implements Listener {
             for (HvacRegistry.KeptAside entry : aside.subList(0, Math.min(LISTED_ASIDE, aside.size()))) {
                 // Wrapped, never cut: why it couldn't be loaded is what the admin needs to read.
                 lore.add(gray(" " + entry.section() + " " + entry.entry() + ":"));
-                for (String line : com.github.blade.hvac.addons.AddonCatalogue.wrap(entry.reason(), 40))
+                for (String line : AddonCatalogue.wrap(entry.reason(), 40))
                     lore.add(gray("   " + line));
             }
             if (aside.size() > LISTED_ASIDE) lore.add(lore("menu.qs.registry.more", arg("count", aside.size() - LISTED_ASIDE)));
@@ -1080,7 +1093,7 @@ public final class QuickSettingsMenu implements Listener {
                     player.sendMessage(Lang.message("update.prefix").append(Lang.message(repaired.discarded() == 1
                             ? "command.registry.discarded.one" : "command.registry.discarded.many",
                             arg("count", repaired.discarded()), arg("copy", repaired.copy()))));
-                } catch (java.io.IOException failure) {
+                } catch (IOException failure) {
                     click(player, false);
                     player.sendMessage(Lang.message("update.prefix").append(Lang.message("command.registry.copy-failed",
                             arg("reason", String.valueOf(failure.getMessage())))));
@@ -1150,7 +1163,7 @@ public final class QuickSettingsMenu implements Listener {
      */
     private List<Component> sizeLines() {
         if (!switches.sizing()) return List.of(lore("menu.qs.sizes.off-1"), lore("menu.qs.sizes.off-2"));
-        List<com.github.blade.hvac.service.HvacController.SizeLine> lines = plugin.controller().sizeLines();
+        List<HvacController.SizeLine> lines = plugin.controller().sizeLines();
         if (lines.isEmpty()) return List.of(lore("menu.qs.sizes.none"));
         List<Component> out = new ArrayList<>();
         out.add(lore("menu.qs.sizes.title"));
@@ -1162,7 +1175,7 @@ public final class QuickSettingsMenu implements Listener {
     }
 
     /** {@code Home1: 4,800 air · cool 1/2.6 · heat 2/2.6}, or that it isn't mapped yet. */
-    public static String sizeText(com.github.blade.hvac.service.HvacController.SizeLine line) {
+    public static String sizeText(HvacController.SizeLine line) {
         if (line.cooling() == null) return Lang.text("menu.qs.sizes.unmapped", arg("name", line.name()));
         StringBuilder text = new StringBuilder(Lang.text(line.cooling().water() ? "menu.qs.sizes.water"
                 : "menu.qs.sizes.air", arg("name", line.name()),

@@ -3,6 +3,11 @@ package com.github.blade.hvac.service;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -86,15 +91,15 @@ public final class RegistrySalvage {
      *
      * @return what was kept and dropped, and the original's new name
      */
-    public static Saved salvageFile(java.io.File dataFolder) throws java.io.IOException {
-        java.io.File data = new java.io.File(dataFolder, "hvac.yml");
-        String text = java.nio.file.Files.readString(data.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+    public static Saved salvageFile(File dataFolder) throws IOException {
+        File data = new File(dataFolder, "hvac.yml");
+        String text = Files.readString(data.toPath(), StandardCharsets.UTF_8);
         Result result = salvage(text);
-        java.io.File original = new java.io.File(dataFolder, "hvac.yml.unreadable-" + System.currentTimeMillis());
-        java.nio.file.Files.copy(data.toPath(), original.toPath());
-        java.io.File temporary = new java.io.File(dataFolder, "hvac.yml.tmp");
-        java.nio.file.Files.writeString(temporary.toPath(), result.yaml(), java.nio.charset.StandardCharsets.UTF_8);
-        java.nio.file.Files.move(temporary.toPath(), data.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        File original = new File(dataFolder, "hvac.yml.unreadable-" + System.currentTimeMillis());
+        Files.copy(data.toPath(), original.toPath());
+        File temporary = new File(dataFolder, "hvac.yml.tmp");
+        Files.writeString(temporary.toPath(), result.yaml(), StandardCharsets.UTF_8);
+        Files.move(temporary.toPath(), data.toPath(), StandardCopyOption.REPLACE_EXISTING);
         return new Saved(result, original.getName());
     }
 
@@ -110,8 +115,8 @@ public final class RegistrySalvage {
     public record Backup(String name, boolean readable) {}
 
     /** The backups in plugins/EZvac/backups, newest first, each checked. */
-    public static List<Backup> backups(java.io.File dataFolder) {
-        java.io.File folder = new java.io.File(dataFolder, "backups");
+    public static List<Backup> backups(File dataFolder) {
+        File folder = new File(dataFolder, "backups");
         String[] names = folder.list();
         if (names == null) return List.of();
         List<Backup> out = new ArrayList<>();
@@ -119,9 +124,9 @@ public final class RegistrySalvage {
             boolean readable;
             try {
                 YamlConfiguration configuration = new YamlConfiguration();
-                configuration.load(new java.io.File(folder, name));
+                configuration.load(new File(folder, name));
                 readable = configuration.getInt("meta.format", HvacRegistry.FORMAT_VERSION) <= HvacRegistry.FORMAT_VERSION;
-            } catch (java.io.IOException | InvalidConfigurationException | RuntimeException exception) {
+            } catch (IOException | InvalidConfigurationException | RuntimeException exception) {
                 readable = false;
             }
             out.add(new Backup(name, readable));
@@ -137,28 +142,28 @@ public final class RegistrySalvage {
      *
      * @return the name hvac.yml was kept under, or null when there was none
      */
-    public static String restore(java.io.File dataFolder, String name) throws java.io.IOException {
-        java.io.File folder = new java.io.File(dataFolder, "backups");
-        java.io.File backup = new java.io.File(folder, name);
+    public static String restore(File dataFolder, String name) throws IOException {
+        File folder = new File(dataFolder, "backups");
+        File backup = new File(folder, name);
         if (!name.startsWith("hvac-") || name.contains("/") || name.contains("\\") || !backup.isFile())
-            throw new java.io.IOException("no backup called " + name);
+            throw new IOException("no backup called " + name);
         long now = System.currentTimeMillis();
-        java.io.File data = new java.io.File(dataFolder, "hvac.yml");
+        File data = new File(dataFolder, "hvac.yml");
         String kept = null;
         if (data.isFile()) {
             kept = "hvac.yml.before-restore-" + now;
-            java.nio.file.Files.copy(data.toPath(), new java.io.File(dataFolder, kept).toPath());
+            Files.copy(data.toPath(), new File(dataFolder, kept).toPath());
         }
-        java.io.File seasonsBackup = new java.io.File(folder, "seasons" + name.substring("hvac".length()));
-        java.io.File seasons = new java.io.File(dataFolder, "seasons.yml");
+        File seasonsBackup = new File(folder, "seasons" + name.substring("hvac".length()));
+        File seasons = new File(dataFolder, "seasons.yml");
         if (seasonsBackup.isFile()) {
             if (seasons.isFile())
-                java.nio.file.Files.copy(seasons.toPath(),
-                        new java.io.File(dataFolder, "seasons.yml.before-restore-" + now).toPath());
-            java.nio.file.Files.copy(seasonsBackup.toPath(), seasons.toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(seasons.toPath(),
+                        new File(dataFolder, "seasons.yml.before-restore-" + now).toPath());
+            Files.copy(seasonsBackup.toPath(), seasons.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING);
         }
-        java.nio.file.Files.copy(backup.toPath(), data.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(backup.toPath(), data.toPath(), StandardCopyOption.REPLACE_EXISTING);
         return kept;
     }
 

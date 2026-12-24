@@ -1,5 +1,6 @@
 package com.github.blade.hvac.service;
 
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.model.BlockKey;
 import com.github.blade.hvac.model.Freezer;
 import com.github.blade.hvac.model.MiniFridge;
@@ -126,11 +127,11 @@ public final class FreezerFrost implements Listener {
     ItemStack wallItem(boolean gap) {
         ItemStack wall = new ItemStack(gap ? Material.CYAN_STAINED_GLASS_PANE : Material.LIGHT_GRAY_STAINED_GLASS_PANE);
         wall.editMeta(meta -> {
-            meta.displayName(Component.text(com.github.blade.hvac.lang.Lang.text(gap ? "fridge.chiller-box" : "fridge.wall"),
+            meta.displayName(Component.text(Lang.text(gap ? "fridge.chiller-box" : "fridge.wall"),
                     gap ? NamedTextColor.AQUA : NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-            if (gap) meta.lore(List.of(Component.text(com.github.blade.hvac.lang.Lang.text("fridge.chiller-1"), NamedTextColor.GRAY)
+            if (gap) meta.lore(List.of(Component.text(Lang.text("fridge.chiller-1"), NamedTextColor.GRAY)
                             .decoration(TextDecoration.ITALIC, false),
-                    Component.text(com.github.blade.hvac.lang.Lang.text("fridge.chiller-2"), NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
+                    Component.text(Lang.text("fridge.chiller-2"), NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
             meta.getPersistentDataContainer().set(wallKey, PersistentDataType.BYTE, (byte) (gap ? 2 : 1));
         });
         return wall;
@@ -244,8 +245,8 @@ public final class FreezerFrost implements Listener {
     ItemStack frostItem() {
         ItemStack frost = new ItemStack(Material.ICE);
         frost.editMeta(meta -> {
-            meta.displayName(Component.text(com.github.blade.hvac.lang.Lang.text("fridge.frost"), NamedTextColor.AQUA).decoration(TextDecoration.ITALIC, false));
-            meta.lore(List.of(Component.text(com.github.blade.hvac.lang.Lang.text("fridge.frost-lore"), NamedTextColor.GRAY)
+            meta.displayName(Component.text(Lang.text("fridge.frost"), NamedTextColor.AQUA).decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(Component.text(Lang.text("fridge.frost-lore"), NamedTextColor.GRAY)
                     .decoration(TextDecoration.ITALIC, false)));
             meta.getPersistentDataContainer().set(frostKey, PersistentDataType.BYTE, (byte) 1);
         });
@@ -326,7 +327,7 @@ public final class FreezerFrost implements Listener {
 
     /** The frosted line in the server's language (BETA 1.1); {@link #FROSTED_LINE} is the English one. */
     static String frostedLine() {
-        return com.github.blade.hvac.lang.Lang.text("fridge.frosted");
+        return Lang.text("fridge.frosted");
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -334,7 +335,7 @@ public final class FreezerFrost implements Listener {
         ItemStack current = event.getCurrentItem();
         if (isWall(current)) {
             event.setCancelled(true);
-            if (event.getWhoClicked() instanceof Player player) player.sendActionBar(com.github.blade.hvac.lang.Lang.message("fridge.wall-click"));
+            if (event.getWhoClicked() instanceof Player player) player.sendActionBar(Lang.message("fridge.wall-click"));
             return;
         }
         boolean locked = isFrost(current) || isFrosted(current);
@@ -369,7 +370,7 @@ public final class FreezerFrost implements Listener {
     }
 
     private static void tell(HumanEntity who) {
-        if (who instanceof Player player) player.sendActionBar(com.github.blade.hvac.lang.Lang.message("fridge.locked"));
+        if (who instanceof Player player) player.sendActionBar(Lang.message("fridge.locked"));
     }
 
     // ---- None of it ever leaves a freezer ----

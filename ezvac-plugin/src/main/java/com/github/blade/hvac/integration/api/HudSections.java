@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.DoubleFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -193,7 +194,7 @@ public final class HudSections implements EzvacHud, SectionSource, Listener {
         @Override public Component bar(double fraction, TextColor color) { return format.bar(fraction, color); }
 
         @Override
-        public Component gauge(double fraction, java.util.function.DoubleFunction<TextColor> colorAt) {
+        public Component gauge(double fraction, DoubleFunction<TextColor> colorAt) {
             return format.gauge(fraction, colorAt);
         }
     }

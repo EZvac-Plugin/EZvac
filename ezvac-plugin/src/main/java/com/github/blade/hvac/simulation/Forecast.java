@@ -1,10 +1,13 @@
 package com.github.blade.hvac.simulation;
 
+import com.github.blade.hvac.api.WeatherEvent;
 import com.github.blade.hvac.config.ClimateSettings;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.model.WeatherStation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -35,7 +38,7 @@ public final class Forecast {
 
         private final String displayName;
         Sky(String displayName) { this.displayName = displayName; }
-        public String displayName() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("weather.sky", name())); }
+        public String displayName() { return Lang.text(Lang.key("weather.sky", name())); }
     }
 
     /**
@@ -188,10 +191,10 @@ public final class Forecast {
      * doesn't name it. Where it snows, "Snowstorm from 03:00" says what
      * "Snow from 03:00" would, so it takes that note's place.
      */
-    public static String withPlanned(String note, com.github.blade.hvac.api.WeatherEvent event, String planned,
+    public static String withPlanned(String note, WeatherEvent event, String planned,
                                      boolean snow) {
         if (planned == null || planned.isEmpty()) return note;
-        if (event == com.github.blade.hvac.api.WeatherEvent.SNOWSTORM) {
+        if (event == WeatherEvent.SNOWSTORM) {
             if (!snow) return note;
             if (note.startsWith("Snow from ") || note.startsWith("Snow until ") || note.equals("Snow all day"))
                 return planned;
@@ -202,7 +205,7 @@ public final class Forecast {
     /** A time of day as a clock: sunrise (0) is 06:00, rounded to the hour. */
     static String clock(long dayTime) {
         long hour = (Math.floorMod(dayTime, 24_000L) + 6_000L + 500L) / 1_000L % 24L;
-        return String.format(java.util.Locale.US, "%02d:00", hour);
+        return String.format(Locale.US, "%02d:00", hour);
     }
 
     /**

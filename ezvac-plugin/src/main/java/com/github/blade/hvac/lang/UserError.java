@@ -1,6 +1,7 @@
 package com.github.blade.hvac.lang;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 /**
@@ -36,6 +37,6 @@ public final class UserError extends IllegalArgumentException {
     /** What to show for a refused command: a UserError in its own colours, anything else in red. */
     public static Component describe(IllegalArgumentException failure) {
         if (failure instanceof UserError error) return error.component();
-        return Component.text(String.valueOf(failure.getMessage()), net.kyori.adventure.text.format.NamedTextColor.RED);
+        return Component.text(String.valueOf(failure.getMessage()), NamedTextColor.RED);
     }
 }

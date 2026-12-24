@@ -11,6 +11,7 @@ import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -202,8 +203,8 @@ public final class OutdoorSmokeService implements Listener {
 
     private void reindexNearPlayers(World world) {
         if (world.getPlayers().isEmpty()) return;
-        it.unimi.dsi.fastutil.longs.LongOpenHashSet done = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-        for (org.bukkit.entity.Player player : world.getPlayers()) {
+        LongOpenHashSet done = new LongOpenHashSet();
+        for (Player player : world.getPlayers()) {
             int cx = player.getLocation().getBlockX() >> 4, cz = player.getLocation().getBlockZ() >> 4;
             for (int x = cx - REINDEX_RADIUS; x <= cx + REINDEX_RADIUS; x++)
                 for (int z = cz - REINDEX_RADIUS; z <= cz + REINDEX_RADIUS; z++)

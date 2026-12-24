@@ -1,6 +1,8 @@
 package com.github.blade.hvac;
 
 import com.github.blade.hvac.lang.Lang;
+import com.github.blade.hvac.service.HvacRegistry;
+import com.github.blade.hvac.service.RegistrySalvage;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
@@ -14,12 +16,15 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.Plugin;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.logging.Level;
 
 import static com.github.blade.hvac.lang.Lang.arg;
 
@@ -46,7 +51,7 @@ public final class StartupNotices implements Listener, CommandExecutor, TabCompl
     private boolean fixed;
     private final String reason;
     /** /hvac quicksettings while stopped: the recovery menu; set by the plugin. */
-    private java.util.function.Consumer<Player> recoveryMenu;
+    private Consumer<Player> recoveryMenu;
     private final Set<UUID> told = new HashSet<>();
 
     private StartupNotices(Plugin plugin, List<Component> lines, boolean stopped, boolean salvageable, String reason) {
@@ -104,7 +109,7 @@ public final class StartupNotices implements Listener, CommandExecutor, TabCompl
         // Good news first: an upgrade to a newer save format went through (BETA 1.0).
         if (migratedFrom > 0)
             lines.add(prefix().append(Lang.message(keptAside == 0 ? "notice.upgraded-all" : "notice.upgraded",
-                    arg("from", migratedFrom), arg("to", com.github.blade.hvac.service.HvacRegistry.FORMAT_VERSION))));
+                    arg("from", migratedFrom), arg("to", HvacRegistry.FORMAT_VERSION))));
         if (recoveredFrom != null) {
             lines.add(prefix().append(Lang.message("notice.recovered", arg("from", recoveredFrom))));
             lines.add(Lang.message("notice.recovered-detail", arg("aside", setAside)));
@@ -150,7 +155,7 @@ public final class StartupNotices implements Listener, CommandExecutor, TabCompl
     public boolean fixed() { return fixed; }
     /** Why EZvac stopped, as the registry said. */
     public String reason() { return reason; }
-    public void setRecoveryMenu(java.util.function.Consumer<Player> menu) { this.recoveryMenu = menu; }
+    public void setRecoveryMenu(Consumer<Player> menu) { this.recoveryMenu = menu; }
 
     /** Tells the admins already online, as after a /reload. */
     public void tellOnline() {
@@ -218,8 +223,8 @@ public final class StartupNotices implements Listener, CommandExecutor, TabCompl
     public boolean salvage(CommandSender sender) {
         if (!salvageable || fixed) return false;
         try {
-            com.github.blade.hvac.service.RegistrySalvage.Saved saved =
-                    com.github.blade.hvac.service.RegistrySalvage.salvageFile(plugin.getDataFolder());
+            RegistrySalvage.Saved saved =
+                    RegistrySalvage.salvageFile(plugin.getDataFolder());
             fixed = true;
             List<String> dropped = saved.result().dropped();
             sender.sendMessage(Lang.message("notice.salvaged", arg("kept", saved.result().kept()),
@@ -231,9 +236,9 @@ public final class StartupNotices implements Listener, CommandExecutor, TabCompl
                     + saved.result().kept() + " entries, dropped " + dropped + "; the original is "
                     + saved.original());
             return true;
-        } catch (java.io.IOException | RuntimeException failure) {
+        } catch (IOException | RuntimeException failure) {
             sender.sendMessage(Lang.message("notice.salvage-failed", arg("reason", String.valueOf(failure.getMessage()))));
-            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Couldn't salvage hvac.yml", failure);
+            plugin.getLogger().log(Level.SEVERE, "Couldn't salvage hvac.yml", failure);
             return false;
         }
     }
@@ -247,16 +252,16 @@ public final class StartupNotices implements Listener, CommandExecutor, TabCompl
     public boolean restore(CommandSender sender, String name) {
         if (fixed) return false;
         try {
-            String kept = com.github.blade.hvac.service.RegistrySalvage.restore(plugin.getDataFolder(), name);
+            String kept = RegistrySalvage.restore(plugin.getDataFolder(), name);
             fixed = true;
             sender.sendMessage(Lang.message(kept == null ? "notice.restored" : "notice.restored-kept",
                     arg("name", name), arg("kept", String.valueOf(kept))));
             plugin.getLogger().warning(sender.getName() + " restored hvac.yml from backups/" + name
                     + (kept == null ? "" : "; the file before is " + kept));
             return true;
-        } catch (java.io.IOException | RuntimeException failure) {
+        } catch (IOException | RuntimeException failure) {
             sender.sendMessage(Lang.message("notice.restore-failed", arg("reason", String.valueOf(failure.getMessage()))));
-            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Couldn't restore hvac.yml from " + name, failure);
+            plugin.getLogger().log(Level.SEVERE, "Couldn't restore hvac.yml from " + name, failure);
             return false;
         }
     }

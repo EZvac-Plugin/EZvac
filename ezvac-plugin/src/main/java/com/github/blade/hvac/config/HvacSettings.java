@@ -2,6 +2,8 @@ package com.github.blade.hvac.config;
 
 import com.github.blade.hvac.model.Tier;
 import org.bukkit.configuration.file.FileConfiguration;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /** Immutable, validated runtime tuning. */
 public record HvacSettings(
@@ -109,7 +111,7 @@ public record HvacSettings(
         }
         requirePositiveFinite("audio.radius-blocks", audioRadiusBlocks);
         requirePositive("audio.hum-refresh-ticks", humRefreshTicks);
-        java.util.Objects.requireNonNull(units, "units");
+        Objects.requireNonNull(units, "units");
         requireShare("performance.tiers.single-stage.capacity", singleStageCapacity);
         requireShare("performance.tiers.two-stage.capacity", twoStageCapacity);
         requireShare("performance.tiers.two-stage.low-stage", twoStageLow);
@@ -147,7 +149,7 @@ public record HvacSettings(
     public boolean audioEnabled() { return ServerSwitches.sounds(audioEnabled); }
 
     /** As {@link #load(FileConfiguration)}, except that an unknown {@code units} is a warning, not a failure. */
-    public static HvacSettings load(FileConfiguration config, java.util.function.Consumer<String> warn) {
+    public static HvacSettings load(FileConfiguration config, Consumer<String> warn) {
         HvacSettings defaults = defaults();
         return new HvacSettings(
                 config.getLong("controller.period-ticks", defaults.controllerPeriodTicks),

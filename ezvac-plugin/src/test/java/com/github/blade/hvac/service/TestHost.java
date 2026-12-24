@@ -47,5 +47,4 @@ final class TestHost implements HvacRegistry.Host {
     @Override public Logger logger() { return logger; }
     @Override public boolean isEnabled() { return false; }
     @Override public void runAsync(Runnable task) { task.run(); }
-    @Override public void runSync(Runnable task) { task.run(); }
 }

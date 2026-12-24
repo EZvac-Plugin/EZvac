@@ -95,7 +95,7 @@ public final class RecoveryMenu implements Listener {
                 if (shown == BACKUP_SLOTS.length) break;
                 int slot = BACKUP_SLOTS[shown++];
                 inventory.setItem(slot, backup.readable()
-                        ? action(menu, slot, Material.PAPER, Lang.text("menu.recovery.restore-named", com.github.blade.hvac.lang.Lang.arg("name", backup.name())), List.of(
+                        ? action(menu, slot, Material.PAPER, Lang.text("menu.recovery.restore-named", Lang.arg("name", backup.name())), List.of(
                         gray(Lang.text("menu.recovery.restore-1")), gray(Lang.text("menu.recovery.restore-2")),
                         gray(Lang.text("menu.recovery.restore-3")),
                         gray(Lang.text("menu.recovery.restore-4"))))

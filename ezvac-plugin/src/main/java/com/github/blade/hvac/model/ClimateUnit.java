@@ -2,6 +2,7 @@ package com.github.blade.hvac.model;
 
 import com.github.blade.hvac.config.ServerSwitches;
 import com.github.blade.hvac.config.ClimateSettings;
+import com.github.blade.hvac.lang.Lang;
 import com.github.blade.hvac.simulation.AirQualityModel;
 import com.github.blade.hvac.simulation.ThermalModel;
 import org.bukkit.Location;
@@ -9,6 +10,8 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Waterlogged;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -34,7 +37,7 @@ public abstract sealed class ClimateUnit permits Dehumidifier, Humidifier, AirPu
 
         private final String displayName;
         Kind(String displayName) { this.displayName = displayName; }
-        public String displayName() { return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("device.unit", name())); }
+        public String displayName() { return Lang.text(Lang.key("device.unit", name())); }
     }
 
     /** EMPTYING is a dehumidifier's; NO_FILTER and FILTER_SPENT an air purifier's (3.2). */
@@ -70,7 +73,7 @@ public abstract sealed class ClimateUnit permits Dehumidifier, Humidifier, AirPu
         this.unit = Objects.requireNonNull(unit, "unit");
         this.part = Objects.requireNonNull(part, "part");
         if (!position.worldId().equals(unit.worldId()) || !unit.worldId().equals(part.worldId()))
-            throw new IllegalArgumentException(getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT)
+            throw new IllegalArgumentException(getClass().getSimpleName().toLowerCase(Locale.ROOT)
                     + " parts are in different worlds");
         this.label = Thermostat.validateId(label);
         this.setpoint = clampSetpoint(setpoint);
@@ -121,7 +124,7 @@ public abstract sealed class ClimateUnit permits Dehumidifier, Humidifier, AirPu
      * Any blocks it owns past its sign, iron block and part: a fridge-freezer's
      * fridge barrel (BETA 1.0 Pilot 7). Each must stay what it is, or the unit is gone.
      */
-    public java.util.List<BlockKey> extraBlocks() { return java.util.List.of(); }
+    public List<BlockKey> extraBlocks() { return List.of(); }
 
     /** What its main block must be: an iron block; a mini fridge's is its barrel. */
     public Material unitMaterial() { return Material.IRON_BLOCK; }

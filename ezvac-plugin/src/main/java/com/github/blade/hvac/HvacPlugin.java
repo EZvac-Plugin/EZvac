@@ -290,12 +290,6 @@ public final class HvacPlugin extends JavaPlugin {
     }
 
     /**
-     * Writes settings added since the server's config.yml was made into it,
-     * with their comments, without touching anything already there. Before
-     * this, a server upgraded from an older release never saw new settings:
-     * they applied with their defaults, but nobody knew they existed.
-     */
-    /**
      * Devices show on screens only (BETA 1.0 Pilot 4): a server that had
      * them off is told once at start-up that the setting is gone.
      */
@@ -307,6 +301,12 @@ public final class HvacPlugin extends JavaPlugin {
         return new ScreenService(this);
     }
 
+    /**
+     * Writes settings added since the server's config.yml was made into it,
+     * with their comments, without touching anything already there. Before
+     * this, a server upgraded from an older release never saw new settings:
+     * they applied with their defaults, but nobody knew they existed.
+     */
     private void addNewSettingsToConfig() {
         File file = new File(getDataFolder(), "config.yml");
         YamlConfiguration current = new YamlConfiguration();
@@ -524,8 +524,10 @@ public final class HvacPlugin extends JavaPlugin {
                 screens += System.nanoTime() - drawing;
                 if (ticksSinceSave >= settings.savePeriodTicks()) {
                     ticksSinceSave %= settings.savePeriodTicks();
-                    registry.save();
-                    seasons.save();
+                    // Half a cycle later: gathering the save takes as long as a cycle on a big server, and with the
+                    // screens' full redraw, due in this same tick too, the three made one long tick.
+                    getServer().getScheduler().runTaskLater(this, this::saveNow,
+                            Math.max(1L, settings.controllerPeriodTicks() / 2));
                 }
             } else {
                 long drawing = System.nanoTime();
@@ -542,6 +544,19 @@ public final class HvacPlugin extends JavaPlugin {
             tickCost.add("Screens", screens);
             // Systems running out of reach (BETA 1.0 Pilot 8), apart so servers can see what they cost.
             if (away > 0L) tickCost.add("Unloaded", away);
+        }
+    }
+
+    /** The periodic save. Stopping EZvac cancels one still waiting and saves everything itself. */
+    private void saveNow() {
+        long started = System.nanoTime();
+        try {
+            registry.save();
+            seasons.save();
+        } catch (RuntimeException exception) {
+            getLogger().log(Level.SEVERE, "EZvac's periodic save failed", exception);
+        } finally {
+            tickCost.add("Controller", System.nanoTime() - started);
         }
     }
 

@@ -3,6 +3,7 @@ package com.github.blade.hvac.model;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import org.bukkit.configuration.ConfigurationSection;
 
 /**
  * A weather station (BETA 1.0): a sign on a tower of copper and iron that
@@ -41,7 +42,7 @@ public final class WeatherStation {
 
         static Area fromMap(Object value) {
             // Read back from hvac.yml, a nested map is a configuration section, not a Map.
-            if (value instanceof org.bukkit.configuration.ConfigurationSection section) value = section.getValues(false);
+            if (value instanceof ConfigurationSection section) value = section.getValues(false);
             if (!(value instanceof Map<?, ?> map)) return null;
             try {
                 return new Area(number(map, "noonF"), number(map, "midnightF"), number(map, "downfall"),

@@ -27,8 +27,9 @@ public record ControlSource(Origin origin, Optional<String> plugin, Optional<UUI
         /** By a player pressing a button on a device's screen. */
         SCREEN,
         /**
-         * By a player in a device's control menu, or with a sneak-click on its
-         * sign (switching it on or off).
+         * By a player in a device's control menu, with a sneak-click on its
+         * sign (switching it on or off), or with a click on a settings panel's
+         * sign (changing the profile).
          *
          * @since 1.14
          */

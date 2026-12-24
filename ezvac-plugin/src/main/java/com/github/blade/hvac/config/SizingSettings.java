@@ -3,6 +3,7 @@ package com.github.blade.hvac.config;
 import java.util.List;
 
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.util.function.Consumer;
 
@@ -50,7 +51,7 @@ public record SizingSettings(boolean enabled, int cellsPerUnit, int poolCellsPer
      *
      * @return whether it started off just now
      */
-    public static boolean offOnUpgrade(org.bukkit.configuration.file.YamlConfiguration config, List<String> added) {
+    public static boolean offOnUpgrade(YamlConfiguration config, List<String> added) {
         if (!added.contains("sizing.enabled")) return false;
         config.set("sizing.enabled", false);
         return true;

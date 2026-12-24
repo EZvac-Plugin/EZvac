@@ -197,7 +197,7 @@ player when known.
 | --- | --- |
 | `API` | A controller call. The source includes the plugin's name. |
 | `SCREEN` | A button on the device's screen. |
-| `MENU` | A control menu or a sneak-click on a thermostat or unit (API 1.14). |
+| `MENU` | A control menu, a sneak-click on a thermostat or unit, or a click on a settings panel's sign (API 1.14). |
 
 Cancel the event to prevent the change. If you cancel a menu action, the
 player hears a dull note. Send them a message explaining why.

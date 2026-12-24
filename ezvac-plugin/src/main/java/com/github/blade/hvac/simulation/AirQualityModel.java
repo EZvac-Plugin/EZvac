@@ -1,6 +1,7 @@
 package com.github.blade.hvac.simulation;
 
 import com.github.blade.hvac.config.AirQualitySettings;
+import java.util.Map;
 
 /**
  * What is in a space's air (3.2): fine particles (PM2.5), coarse particles
@@ -49,7 +50,7 @@ public final class AirQualityModel {
         }
 
         /** Saves it as {@code <prefix>Fine}, {@code <prefix>Coarse} and {@code <prefix>Pollen}, when known. */
-        public void write(java.util.Map<String, Object> map, String prefix) {
+        public void write(Map<String, Object> map, String prefix) {
             if (!known()) return;
             map.put(prefix + "Fine", fine);
             map.put(prefix + "Coarse", coarse);
@@ -57,7 +58,7 @@ public final class AirQualityModel {
         }
 
         /** What {@link #write} saved, or {@link #UNKNOWN} for a save from before 3.2. */
-        public static Air read(java.util.Map<String, Object> map, String prefix) {
+        public static Air read(Map<String, Object> map, String prefix) {
             return new Air(number(map.get(prefix + "Fine")), number(map.get(prefix + "Coarse")),
                     number(map.get(prefix + "Pollen")));
         }

@@ -1,6 +1,7 @@
 package com.github.blade.hvac.model;
 
 import com.github.blade.hvac.config.AirQualitySettings;
+import com.github.blade.hvac.lang.Lang;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Lightable;
@@ -71,6 +72,6 @@ public enum SmokeSource {
     }
 
     public String displayName() {
-        return com.github.blade.hvac.lang.Lang.text(com.github.blade.hvac.lang.Lang.key("air.smoke-source", name()));
+        return Lang.text(Lang.key("air.smoke-source", name()));
     }
 }

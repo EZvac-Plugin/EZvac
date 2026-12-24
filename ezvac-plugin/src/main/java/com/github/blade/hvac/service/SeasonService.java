@@ -15,6 +15,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -311,7 +312,7 @@ public final class SeasonService {
     public void save() {
         if (!dirty) return;
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.options().setHeader(java.util.List.of(
+        yaml.options().setHeader(List.of(
                 "EZvac's own calendar for each world (2.1). Use /hvac season to change it;",
                 "day 0 is the first day of spring. Edit only while the server is stopped."));
         for (Map.Entry<UUID, World> entry : worlds.entrySet()) {
