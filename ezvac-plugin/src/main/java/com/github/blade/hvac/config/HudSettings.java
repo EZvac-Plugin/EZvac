@@ -113,6 +113,12 @@ public record HudSettings(
         }
     }
 
+    /** Whether players read Celsius now: the unit chosen in a menu since start-up, or config.yml's. */
+    @Override
+    public boolean celsius() {
+        return ServerSwitches.units(celsius ? TemperatureUnit.C : TemperatureUnit.F) == TemperatureUnit.C;
+    }
+
     /** The air medium, built from the top-level settings. */
     public Medium air() {
         return new Medium(sidebarLines, actionBarFormat, bossBarFormat, barColdF, barHotF,

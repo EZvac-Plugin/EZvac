@@ -14,6 +14,9 @@ BETA 1.2 is a jar swap.
   written in the background when the server stopped could be skipped, or
   finish late and replace newer data with older. A background save that
   fails is also tried again, even if nothing changed since.
+- **The HUD changes between °F and °C at once.** It kept the unit the server
+  started with until a restart, while screens and menus changed right away.
+  Its automatic mph or km/h and the PlaceholderAPI temperatures follow too.
 - **Pale moss carpets let air through,** like wool and moss carpets.
 - **Clicking a settings panel's sign fires `DeviceControlEvent`,** as its
   screen buttons and the menus already did, so addons that protect devices
@@ -31,6 +34,12 @@ BETA 1.2 is a jar swap.
 
 - **The regular save no longer shares a tick with a simulation cycle** and
   a full redraw of the screens. It comes half a cycle later.
+
+### Known issues
+
+- **The HUD can lead the list under Tick cost** in quick settings, most of
+  all with many players online. It's worked out for each player showing it,
+  twice a second. A higher `hud.update-ticks` in `config.yml` lowers it.
 
 ## BETA 1.2
 
