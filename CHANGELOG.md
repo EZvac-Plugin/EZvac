@@ -34,6 +34,7 @@ BETA 1.2 is a jar swap.
 
 - **The regular save no longer shares a tick with a simulation cycle** and
   a full redraw of the screens. It comes half a cycle later.
+- **The README opens with a new animated logo** that shows what EZvac does.
 
 ### Known issues
 
