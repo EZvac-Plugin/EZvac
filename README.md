@@ -28,10 +28,10 @@ temperature you set, while the outdoors follows the biome, the season, the
 time of day and the weather.
 
 > [!NOTE]
-> **[BETA 1.0](https://github.com/EZvac-Plugin/EZvac/releases/tag/BETA-1.0) is
-> out,** the first stable BETA: everything from ten pilots, tested together
-> and hardened. Coming from ALPHA 3.2? Swap the jar; the
-> [changelog](CHANGELOG.md#beta-10) says what changes.
+> **Upgrading?** Every earlier EZvac save still loads: swap the jar and start
+> the server. The [changelog](CHANGELOG.md) says what's new, and
+> [Upgrading](docs/upgrading-and-troubleshooting.md#upgrading) what changes
+> when you come from an older release.
 
 <!-- A GIF here: a house warming up with the HUD on screen, or the tutorial's glowing ghost blocks. -->
 
@@ -183,15 +183,15 @@ all of it, off; see [metrics](docs/configuration.md#metrics).
 
 <br>
 
-You need Java 21 or newer and Maven 3.9 or newer. One jar runs on 1.21.x and
-on 26.1 to 26.3.
+You need Java 21 or newer; the Maven wrapper fetches Maven. One jar runs on
+1.21.x and on 26.1 to 26.3.
 
 ```shell
-mvn clean package
+./mvnw clean verify
 ```
 
-The plugin is written to `ezvac-plugin/target/`. `mvn verify` also runs the
-tests, as GitHub Actions does on every push and pull request. See
+On Windows, use `mvnw.cmd`. This runs the tests, as GitHub Actions does on
+every push and pull request, and writes the plugin to `ezvac-plugin/target/`. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 </details>
