@@ -5,9 +5,9 @@
 You need Paper or Purpur for Minecraft **26.1 to 26.3**, on Java 25 (Paper's
 own requirement). Minecraft 1.21.x on Java 21 still works in BETA 1.x, with a
 warning, but BETA 2.x will drop it: it needs 26.1 or newer. EZvac is played
-and tested on 26.x first; on 1.21.x, BETA 1.0 passes the automated tests on
-1.21.1, 1.21.4, 1.21.5, 1.21.8 and 1.21.11, and the versions in between
-aren't checked on their own.
+and tested on 26.x first; on 1.21.x, BETA 1.x gets automated tests on 1.21.1,
+1.21.4, 1.21.8 and 1.21.11, and the versions in between aren't checked on
+their own.
 
 1. Put the latest `EzVac-….jar` (from [Modrinth](https://modrinth.com/plugin/ezvac-plugin) or
    [GitHub releases](https://github.com/EZvac-Plugin/EZvac/releases/latest)) in the server's `plugins` folder.
@@ -133,14 +133,14 @@ if building size were off.
 
 ### Moving to Minecraft 26.x
 
-BETA 1.0 runs on 1.21.x and on 26.1 to 26.3, so EZvac and the server can be
+BETA 1.x runs on 1.21.x and on 26.1 to 26.3, so EZvac and the server can be
 updated in either order. BETA 2.x will drop all of 1.21.x, so plan the move.
 `/hvac update` says whether the newest EZvac runs on your server's Minecraft,
 and which one does if it doesn't.
 
 1. **Back up the whole server:** the world folders (`world`, `world_nether`,
    `world_the_end`) and `plugins/EZvac/`.
-2. **Put EZvac BETA 1.0 in,** if it isn't already.
+2. **Put the latest EZvac in,** if it isn't already.
 3. **Switch the server to Paper or Purpur 26.x, on Java 25.**
 4. **Start it once and let Minecraft move the worlds.** On the first start,
    Paper warns that the world storage needs migrating and waits 30 seconds

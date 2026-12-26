@@ -78,6 +78,10 @@ seconds after its last player leaves. See
 | `/hvac create dehumidifier [label]` | its sign | Also `dehum`. A sign on an iron block that sits on a waxed copper grate |
 | `/hvac create humidifier [label]` | its sign | Also `hum`. A sign on the side of an iron block under a waxed cut copper slab |
 | `/hvac create purifier [label]` | its sign | Also `airpurifier`. A sign on an iron block that sits on a tube coral block, its filter (3.2). The coral can be placed afterwards (3.2 HOTFIX 1) |
+| `/hvac create minifridge [label]` | its sign | Also `mini`. A sign on a barrel |
+| `/hvac create fridge [label]` | its sign | A sign on the side of an iron block with 1 to 3 barrels on top |
+| `/hvac create refrigerator [label]` | its sign | Also `combo`. A sign on the side of an iron block, with the freezer barrel on it and the fridge barrel on top |
+| `/hvac create deepfreezer [label]` | its sign | Also `freezer`. A sign on the side of an iron block with a barrel on top |
 | `/hvac create sensor [label]` | a button | Stone, polished blackstone, mangrove, birch, cherry (air quality) or bamboo (wind, 3.2) |
 | `/hvac create sensor-hub [label]` | a sign | Also `sensorhub` |
 | `/hvac create weatherstation [label]` | the wall sign on its tower | Also `station`. The tower must be whole: see [Weather stations](weather-stations.md) |
@@ -90,7 +94,7 @@ typed temperature is in the server's `units`; add `F` or `C` (`72F`, `22C`) to
 use the other one. The pre-3.0 forms with a group name still work: the group
 is ignored, with a note. Build guides:
 [Equipment](equipment.md), [Dehumidifiers and humidifiers](dehumidifiers-and-humidifiers.md),
-[Air quality](air-quality.md),
+[Air quality](air-quality.md), [Refrigeration](fridges-and-freezers.md),
 [Sensors](sensors.md).
 
 ### The link tool
