@@ -1,5 +1,6 @@
 package com.github.blade.hvac.config;
 
+import com.github.blade.hvac.hud.HudFormatter;
 import com.github.blade.hvac.model.BlockKey;
 import com.github.blade.hvac.model.ClimateUnit;
 import com.github.blade.hvac.model.DeviceKind;
@@ -147,5 +148,23 @@ class ServerSwitchesTest {
 
         loaded.setPollen(true);
         assertEquals("High", AirText.pollenName(pollenSeason, settings));
+    }
+
+    @Test
+    void theHudFollowsTheUnitsAtOnce() throws Exception {
+        ServerSwitches loaded = load("units: F\n", new ArrayList<>());
+        loaded.install();
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString("units: F\n");
+        HudSettings hud = HudSettings.load(config);
+        HudFormatter format = new HudFormatter(hud);
+        assertEquals("68.0°F", format.temperature(68.0));
+
+        loaded.setUnits(TemperatureUnit.C);
+        assertEquals("20.0°C", format.temperature(68.0), "without a restart");
+        assertTrue(hud.celsius(), "the wind's automatic km/h asks this too");
+
+        loaded.setUnits(TemperatureUnit.F);
+        assertEquals("68.0°F", format.temperature(68.0), "and back");
     }
 }
