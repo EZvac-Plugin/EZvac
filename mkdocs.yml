@@ -11,9 +11,15 @@ copyright: MIT licensed. Copyright &copy; 2026 bladestech and EZvac contributors
 docs_dir: docs
 exclude_docs: |
   README.md
+  overrides/
 
 theme:
   name: material
+  custom_dir: docs/overrides
+  logo: assets/logo.svg
+  font:
+    text: Figtree
+    code: JetBrains Mono
   palette:
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
@@ -30,7 +36,6 @@ theme:
         icon: material/weather-night
         name: Dark mode
   icon:
-    logo: material/thermostat
     repo: fontawesome/brands/github
   favicon: assets/favicon.svg
   features:
@@ -48,6 +53,7 @@ extra_css:
   - assets/extra.css
 extra_javascript:
   - assets/releases.js
+  - assets/home.js
 
 extra:
   social:

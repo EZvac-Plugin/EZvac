@@ -1,19 +1,19 @@
-// The front page's download cards: the latest release and the latest pilot, read
+// The front page's download links: the latest release and the latest pilot, read
 // live from GitHub's public releases list, each linking straight to its jar.
 (function () {
   function show(id, release) {
     var card = document.getElementById(id);
     if (!card) return;
     if (!release) {
-      card.style.display = "none";
+      card.hidden = true;
       return;
     }
     var jar = (release.assets || []).find(function (a) { return /\.jar$/.test(a.name); });
     card.href = jar ? jar.browser_download_url : release.html_url;
     card.querySelector(".ez-tag").textContent = release.name || release.tag_name;
-    var date = new Date(release.published_at);
-    card.querySelector(".ez-date").textContent =
-      (jar ? "Download the jar · " : "") + date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    card.title = "Released " + new Date(release.published_at)
+      .toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    card.hidden = false;
   }
 
   function load() {
@@ -30,9 +30,7 @@
         show("ez-stable", stable);
         show("ez-pilot", pilot);
       })
-      .catch(function () {
-        document.querySelectorAll(".ez-release .ez-tag").forEach(function (el) { el.textContent = "See all releases"; });
-      });
+      .catch(function () { /* the links already lead to the releases page */ });
   }
 
   // Material's instant navigation swaps pages without reloading: run on each one.
