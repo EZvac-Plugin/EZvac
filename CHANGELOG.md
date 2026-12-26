@@ -2,10 +2,11 @@
 
 All notable changes to EZvac are recorded here.
 
-## Unreleased
+## BETA 1.2 HOTFIX 1
 
-A look through the whole plugin for bugs and slow spots. The save is
-unchanged (format 8), and so is the API.
+Bug fixes only, from a look through the whole plugin. The save (format 8) and
+the API (1.14) are unchanged, so this is a drop-in upgrade, and going back to
+BETA 1.2 is a jar swap.
 
 ### Fixed
 
