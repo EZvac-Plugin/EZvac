@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="1080" alt="EZvac: the logo opens to show a room warming up, a heated pool, the four seasons and air being cleaned" src="docs/assets/ezvac-animated.svg" />
+<img width="1080" alt="EZvac: the logo opens to show a room warming up, a heated pool, the four seasons, air being cleaned and the addons" src="docs/assets/ezvac-animated.svg" />
 
 **Real heating, cooling and indoor climate for Minecraft servers.**
 
